@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));</script>
+  <title>VocabMaster Ultra — Plataforma Integral de Idiomas & Clases</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          animation: {
+            'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+            'pop': 'pop 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+            'blob': 'blob 8s infinite'
+          },
+          keyframes: {
+            shake: {
+              '10%, 90%': { transform: 'translate3d(-2px, 0, 0)' },
+              '20%, 80%': { transform: 'translate3d(4px, 0, 0)' },
+              '30%, 50%, 70%': { transform: 'translate3d(-6px, 0, 0)' },
+              '40%, 60%': { transform: 'translate3d(6px, 0, 0)' }
+            },
+            pop: {
+              '0%': { transform: 'scale(0.94)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' }
+            },
+            blob: {
+              '0%, 100%': { transform: 'translate(0px, 0px) scale(1)' },
+              '33%': { transform: 'translate(25px, -30px) scale(1.08)' },
+              '66%': { transform: 'translate(-20px, 20px) scale(0.94)' }
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .perspective-1000 { perspective: 1300px; }
+    .transform-style-3d { transform-style: preserve-3d; }
+    .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .glass-panel { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(18px); }
+    .dark .glass-panel { background: rgba(11, 17, 30, 0.88); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#060a12] dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- ===================================================================== -->
+  <!-- 1. PANTALLA DE ENTRADA ANIMADA (LOGIN / REGISTRO)                     -->
+  <!-- ===================================================================== -->
+  <div id="auth-screen" class="relative min-h-screen flex items-center justify-center p-4 overflow-hidden bg-slate-950 text-white">
+    <div class="absolute inset-0 overflow-hidden pointer-events-none">
+      <div class="absolute -top-24 -left-24 w-96 h-96 bg-indigo-600/30 rounded-full blur-3xl animate-blob"></div>
+      <div class="absolute top-1/3 -right-24 w-96 h-96 bg-fuchsia-600/25 rounded-full blur-3xl animate-blob" style="animation-delay: 2s;"></div>
+      <div class="absolute -bottom-24 left-1/3 w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl animate-blob" style="animation-delay: 4s;"></div>
+      <div class="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:36px_36px]"></div>
+    </div>
+
+    <div class="relative z-10 max-w-4xl w-full grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+      <div class="space-y-5 text-center lg:text-left px-2">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-extrabold text-indigo-300 backdrop-blur-md">
+          <span>✨</span> Plataforma Adaptativa · Clases · Exámenes
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          Domina el inglés con <span class="bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300 bg-clip-text text-transparent">inteligencia colectiva</span>
+        </h1>
+        <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+          Entrena vocabulario con repetición espaciada, domina todo el temario de gramática esencial, practica Listening y Reading y únete a clases con tus compañeros mediante un código único de 7 caracteres.
+        </p>
+        <div class="grid grid-cols-3 gap-2.5 pt-2">
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+            <div class="text-lg font-extrabold text-indigo-400">CEFR</div>
+            <div class="text-[11px] text-slate-400">Test inicial A1–C1</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+            <div class="text-lg font-extrabold text-emerald-400">8 Bloques</div>
+            <div class="text-[11px] text-slate-400">Grammar oficial</div>
+          </div>
+          <div class="p-3 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+            <div class="text-lg font-extrabold text-amber-400">Clases + Chat</div>
+            <div class="text-[11px] text-slate-400">Código 7 dígitos</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white/10 backdrop-blur-2xl border border-white/15 rounded-[2rem] p-6 sm:p-8 shadow-2xl animate-pop">
+        <div class="flex gap-2 p-1 rounded-2xl bg-slate-900/70 mb-6">
+          <button type="button" id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition">Iniciar Sesión</button>
+          <button type="button" id="tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2.5 rounded-xl text-xs font-extrabold text-slate-300 hover:text-white transition">Crear Cuenta</button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+          <div id="reg-name-wrap" class="hidden">
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300 mb-1">Tu Nombre</label>
+            <input type="text" id="auth-name" placeholder="Ej. Carlos Pérez" class="w-full px-4 py-3 rounded-2xl bg-slate-900/80 border border-white/15 text-sm text-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300 mb-1">Correo Electrónico</label>
+            <input type="email" id="auth-email" required placeholder="tu@correo.com" class="w-full px-4 py-3 rounded-2xl bg-slate-900/80 border border-white/15 text-sm text-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-300 mb-1">Contraseña</label>
+            <input type="password" id="auth-pass" required placeholder="••••••••" class="w-full px-4 py-3 rounded-2xl bg-slate-900/80 border border-white/15 text-sm text-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+          </div>
+          <div id="auth-error" class="hidden p-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-bold text-center"></div>
+          <button type="submit" id="auth-submit-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/30 transition active:scale-[0.99]">
+            Entrar a VocabMaster
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. ONBOARDING DIAGNÓSTICO ADAPTATIVO                                   -->
+  <!-- ===================================================================== -->
+  <div id="onboarding-screen" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-50 via-white to-violet-50 dark:from-[#060a12] dark:via-[#0b1221] dark:to-indigo-950/30">
+    <div class="max-w-2xl w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2rem] shadow-2xl p-6 sm:p-9 animate-pop">
+      <div class="flex items-center justify-between mb-6">
+        <span class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-xs font-extrabold">Calibración Inteligente</span>
+        <span id="ob-step-label" class="text-xs font-extrabold text-slate-400">Paso 1 de 7</span>
+      </div>
+      <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-6">
+        <div id="ob-progress-bar" class="h-full bg-gradient-to-r from-indigo-600 to-violet-600 transition-all duration-300" style="width: 14%"></div>
+      </div>
+      <div id="onboarding-body"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. INTERFAZ PRINCIPAL DE LA APLICACIÓN                                -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 glass-panel border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-extrabold shadow-md">V</div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-sm sm:text-base tracking-tight">VocabMaster</span>
+              <span id="badge-cefr" class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px] font-extrabold">B1</span>
+            </div>
+            <p id="header-user-name" class="text-[11px] text-slate-500 font-semibold truncate max-w-[130px]">Estudiante</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="openFailedModal()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-extrabold">
+            <span>⚠️</span><span id="failed-badge">0</span>
+          </button>
+          <div class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-violet-50 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 text-xs font-extrabold">
+            <span>⚡</span><span id="stat-xp">0 XP</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-extrabold">
+            <span>🔥</span><span id="stat-streak">0</span>
+          </div>
+          <button onclick="reopenOnboarding()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700" title="Repetir test de nivel">🎯 Nivel</button>
+          <button id="btn-mute" onclick="toggleMute()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <i id="mute-icon" data-lucide="volume-2" class="w-4 h-4 text-indigo-600"></i>
+          </button>
+          <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+          <button onclick="logoutUser()" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 border border-rose-200 dark:border-rose-900" title="Salir">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- MENÚ PRINCIPAL POR ÁREAS -->
+      <div class="bg-slate-50/90 dark:bg-[#060a12]/90 border-t border-slate-200/70 dark:border-slate-800/70">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button data-section="vocab" onclick="switchSection('vocab')" class="sec-tab"><i data-lucide="layers" class="w-4 h-4"></i> Vocabulario & Frases</button>
+          <button data-section="grammar" onclick="switchSection('grammar')" class="sec-tab"><i data-lucide="book-marked" class="w-4 h-4"></i> Grammar (Apuntes)</button>
+          <button data-section="skills" onclick="switchSection('skills')" class="sec-tab"><i data-lucide="headphones" class="w-4 h-4"></i> Listening & Reading</button>
+          <button data-section="classes" onclick="switchSection('classes')" class="sec-tab"><i data-lucide="users" class="w-4 h-4"></i> Clases & Chat</button>
+          <button data-section="exam" onclick="switchSection('exam')" class="sec-tab"><i data-lucide="award" class="w-4 h-4"></i> Examen Final</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="workspace" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 pb-20"></main>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MODAL FALLADAS -->
+  <div id="modal-failed" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full max-h-[80vh] flex flex-col overflow-hidden animate-pop">
+      <div class="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
+        <h3 class="font-extrabold">⚠️ Errores Acumulados</h3>
+        <button onclick="document.getElementById('modal-failed').classList.add('hidden')" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="failed-list" class="p-4 overflow-y-auto space-y-2 flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE SUPABASE CON TUS CLAVES REALES INTEGRADAS
+    // =========================================================================
+    const SUPABASE_URL = 'https://wkxilgkwtxdblyzkdrsf.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Mk_nt4vyzHM69Ilq79NTyA_988EHlZq';
+    const hasSupabase = SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY.startsWith('sb_publishable_');
+    const sb = hasSupabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    // =========================================================================
+    // BANCO DE VOCABULARIO BASE
+    // =========================================================================
+    const BASE_VOCAB = [
+      { id: 'v1', level: 'A2', topic: 'Cotidiano', term: 'Reliable', definition: 'Fiable / De confianza', pos: 'adj', examples: ['She is a very reliable colleague who never misses a deadline.', 'We need a reliable internet connection for the meeting.', 'Old trains were less reliable than modern high-speed ones.'] },
+      { id: 'v2', level: 'B1', topic: 'Trabajo', term: 'Achieve', definition: 'Lograr / Alcanzar', pos: 'verb', examples: ['Hard work and discipline help you achieve your goals.', 'The company achieved record sales during the summer.', 'We must focus on what we want to achieve this year.'] },
+      { id: 'v3', level: 'B1', topic: 'Viajes', term: 'Itinerary', definition: 'Itinerario / Ruta de viaje', pos: 'noun', examples: ['Our travel agent sent us the complete itinerary yesterday.', 'We decided to change our itinerary due to heavy rain.', 'Keep a printed copy of your itinerary in your backpack.'] },
+      { id: 'v4', level: 'B2', topic: 'Negocios', term: 'Leverage', definition: 'Aprovechar al máximo / Apalancar', pos: 'verb', examples: ['Startups leverage technology to compete with large corporations.', 'You should leverage your international experience in the interview.', 'We can leverage our existing network to find new partners.'] },
+      { id: 'v5', level: 'B2', topic: 'Tecnología', term: 'Breakthrough', definition: 'Avance revolucionario / Hallazgo', pos: 'noun', examples: ['Scientists announced a major breakthrough in battery storage.', 'This new vaccine represents a historic medical breakthrough.', 'After months of research, the team finally made a breakthrough.'] },
+      { id: 'v6', level: 'C1', topic: 'Académico', term: 'Ubiquitous', definition: 'Ubicuo / Omnipresente', pos: 'adj', examples: ['Smartphones have become ubiquitous in modern society.', 'Coffee shops are ubiquitous in the financial district.', 'Digital screens are now ubiquitous across airports and stations.'] },
+      { id: 'v7', level: 'C1', topic: 'Académico', term: 'Ephemeral', definition: 'Efímero / Pasajero', pos: 'adj', examples: ['Social media trends are often ephemeral and fade within days.', 'Cherry blossoms are admired for their ephemeral beauty.', 'Fame on the internet can be surprisingly ephemeral.'] },
+      { id: 'v8', level: 'B2', topic: 'Negocios', term: 'Bottleneck', definition: 'Cuello de botella / Obstáculo', pos: 'noun', examples: ['Manual approvals created a bottleneck in our workflow.', 'Upgrading the servers eliminated the main bottleneck.', 'Port delays caused a supply chain bottleneck last month.'] }
+    ];
+
+    // =========================================================================
+    // TEMARIO COMPLETO DE GRAMÁTICA BASADO EN TUS APUNTES (BASIC_GRAMMAR.pdf)
+    // =========================================================================
+    const GRAMMAR_TOPICS = [
+      {
+        id: 'g_pres_simple', category: 'Tenses & Used to', title: 'Present simple', level: 'A1',
+        pos: 'I/You/We/They work. | He/She/It works.',
+        neg: 'I/You/We/They do not work. | He/She/It does not work.',
+        ques: 'Do I/you/we/they work? | Does he/she/it work?',
+        uses: ['Facts and states', 'Habits and repeated actions', 'Stative verbs'],
+        markers: 'always, usually, every day, often',
+        questions: [
+          { q: 'My brother _____ (not / like) coffee because he prefers tea.', ans: 'does not like', opts: ['does not like', 'do not like', 'is not liking', 'not likes'] },
+          { q: '_____ your parents _____ (work) in the city centre?', ans: 'Do / work', opts: ['Do / work', 'Does / work', 'Are / working', 'Did / work'] }
+        ]
+      },
+      {
+        id: 'g_pres_cont', category: 'Tenses & Used to', title: 'Present continuous', level: 'A1',
+        pos: 'I am working. | He/She/It is working. | You/We/They are working.',
+        neg: 'I am not working. | He/She/It is not working. | You/We/They are not working.',
+        ques: 'Am I working? | Is he/she/it working? | Are you/we/they working?',
+        uses: ['Actions happening now', 'Temporary situations', 'Future use, to talk about planned events or arrangements'],
+        markers: 'now, right now, at the moment, tonight',
+        questions: [
+          { q: 'Be quiet! The baby _____ (sleep) in the next room.', ans: 'is sleeping', opts: ['is sleeping', 'sleeps', 'slept', 'has slept'] },
+          { q: 'We _____ (meet) our classmates at 6 PM today — it is already arranged.', ans: 'are meeting', opts: ['are meeting', 'meet', 'will have met', 'used to meet'] }
+        ]
+      },
+      {
+        id: 'g_pres_perf', category: 'Tenses & Used to', title: 'Present perfect simple', level: 'B1',
+        pos: 'I/You/We/They have worked. | He/She/It has worked.',
+        neg: 'I/You/We/They have not worked. | He/She/It has not worked.',
+        ques: 'Have I/you/we/they worked? | Has he/she/it worked?',
+        uses: ['Present situations that started in the past', 'Past experiences, without specifying exactly when they took place'],
+        markers: 'for, since, already, just, yet, never/ever, still',
+        questions: [
+          { q: 'He _____ (be) here since midnight.', ans: 'has been', opts: ['has been', 'was', 'is', 'had been'] },
+          { q: 'Have you _____ (ever / visit) Scotland?', ans: 'ever visited', opts: ['ever visited', 'ever visit', 'visiting', 'visited ago'] }
+        ]
+      },
+      {
+        id: 'g_past_simple', category: 'Tenses & Used to', title: 'Past simple', level: 'A2',
+        pos: 'I/You/He/She/It/We/They worked.',
+        neg: 'I/You/He/She/It/We/They did not work.',
+        ques: 'Did I/you/he/she/it/we/they work?',
+        uses: ['Completed actions or events in the past', 'Things which happened repeatedly in the past', 'Past states'],
+        markers: 'an hour/day/week/month ago, last month/year/Tuesday, yesterday morning/evening',
+        questions: [
+          { q: 'He _____ (leave) the office an hour ago.', ans: 'left', opts: ['left', 'has left', 'was leaving', 'leaves'] },
+          { q: 'They _____ (not / go) to class yesterday evening.', ans: 'did not go', opts: ['did not go', 'have not gone', 'were not go', 'not went'] }
+        ]
+      },
+      {
+        id: 'g_past_cont', category: 'Tenses & Used to', title: 'Past continuous', level: 'A2',
+        pos: 'I/He/She/It was working. | You/We/They were working.',
+        neg: 'I/He/She/It was not working. | You/We/They were not working.',
+        ques: 'Was I/he/she/it working? | Were you/we/they working?',
+        uses: ['Actions in progress at a specific time in the past', 'Past actions interrupted by other actions'],
+        markers: 'when, while',
+        questions: [
+          { q: 'He left while it _____ (rain).', ans: 'was raining', opts: ['was raining', 'rained', 'has rained', 'rains'] },
+          { q: 'What _____ you _____ (do) when I called you?', ans: 'were / doing', opts: ['were / doing', 'did / do', 'have / done', 'are / doing'] }
+        ]
+      },
+      {
+        id: 'g_past_perf', category: 'Tenses & Used to', title: 'Past perfect simple', level: 'B1',
+        pos: 'I/You/He/She/It/We/They had worked.',
+        neg: 'I/You/He/She/It/We/They had not worked.',
+        ques: 'Had I/you/he/she/it/we/they worked?',
+        uses: ['States or actions that happened before other events in the past'],
+        markers: 'after, before, until, as soon as, by the time',
+        questions: [
+          { q: 'By the time he left, the party _____ (finish).', ans: 'had finished', opts: ['had finished', 'has finished', 'was finishing', 'finishes'] },
+          { q: 'He _____ (be) there for three years before he moved.', ans: 'had been', opts: ['had been', 'has been', 'was being', 'is'] }
+        ]
+      },
+      {
+        id: 'g_used_to', category: 'Tenses & Used to', title: 'used to', level: 'B1',
+        pos: 'I/You/He/She/It/We/They used to work.',
+        neg: 'I/You/He/She/It/We/They did not use to work.',
+        ques: 'Did I/you/he/she/it/we/they use to work?',
+        uses: ['Past habits or situations that are no longer true in the present'],
+        markers: 'when I was younger, in the past',
+        questions: [
+          { q: 'Did they _____ (use to) live in a small village?', ans: 'use to', opts: ['use to', 'used to', 'using to', 'uses to'] },
+          { q: 'I _____ (not / use to) enjoy grammar, but now I love it.', ans: 'did not use to', opts: ['did not use to', 'didn’t used to', 'not used to', 'haven’t used to'] }
+        ]
+      },
+      {
+        id: 'g_future_will_going', category: 'Tenses & Used to', title: 'Future: will & be going to', level: 'A2',
+        pos: 'will work | am/is/are going to work',
+        neg: "won't (= will not) work | am/is/are not going to work",
+        ques: 'Will ... work? | Am/Is/Are ... going to work?',
+        uses: ['will: making predictions or giving opinions about the future; spontaneous decisions', 'be going to: predictions based on evidence; plans and intentions'],
+        markers: 'I think, probably, look at..., next week',
+        questions: [
+          { q: 'The phone is ringing! — Don’t worry, I _____ (answer) it.', ans: 'will answer', opts: ['will answer', 'am going to answer', 'answered', 'answer'] },
+          { q: 'Look at those black clouds! It _____ (rain).', ans: 'is going to rain', opts: ['is going to rain', 'will have rained', 'rained', 'was raining'] }
+        ]
+      },
+      {
+        id: 'g_future_cont_perf', category: 'Tenses & Used to', title: 'Future continuous & Future perfect', level: 'B2',
+        pos: 'will be working | will have worked / been working',
+        neg: "won't be working | won't have worked / been working",
+        ques: 'Will ... be working? | Will ... have worked?',
+        uses: ['Future continuous: future actions over a period of time or already planned', 'Future perfect: events or actions completed by a specific time in the future'],
+        markers: 'this time tomorrow, by next year, by Friday',
+        questions: [
+          { q: 'This time next week, we _____ (lie) on the beach in Andalusia.', ans: 'will be lying', opts: ['will be lying', 'will have lied', 'lied', 'lie'] },
+          { q: 'By 9 PM tonight, I _____ (finish) all my homework.', ans: 'will have finished', opts: ['will have finished', 'will be finishing', 'finished', 'finish'] }
+        ]
+      },
+      {
+        id: 'g_time_expr', category: 'Time Expressions', title: 'Time Expressions & Connectors', level: 'B1',
+        pos: 'ago / last / yesterday → Past simple | when / while → Past simple + Past continuous',
+        neg: 'for / since / already / just / yet / never / ever / still → Present or Past perfect',
+        ques: 'after / before / until / as soon as / by the time → Past simple + Past perfect',
+        uses: [
+          'He left an hour ago. (Past simple)',
+          'He left while it was raining. / When he left, it was raining.',
+          'He has been here since midnight. / He had been there for three years.',
+          'By the time he left, the party had finished.'
+        ],
+        markers: 'since (punto exacto), for (duración), yet (negativas/preguntas), already (afirmativas)',
+        questions: [
+          { q: 'She has studied English _____ five years.', ans: 'for', opts: ['for', 'since', 'ago', 'until'] },
+          { q: '_____ the time we arrived at the cinema, the film had already started.', ans: 'By', opts: ['By', 'While', 'Since', 'Ago'] }
+        ]
+      },
+      {
+        id: 'g_modals', category: 'Modals & Modal Perfects', title: 'Modal Verbs', level: 'B1',
+        pos: 'Ability/Certainty: can, could, be able to, must | Possibility: may, could, might',
+        neg: "Impossibility: can't | Prohibition: mustn't | No obligation: don't have to, needn't",
+        ques: 'Obligation: have to, need to, must | Advice: should/shouldn’t, ought to/oughtn’t to',
+        uses: [
+          'Note: may not (NOT mayn’t)',
+          'must expresses obligation, whereas mustn’t expresses prohibition (NOT lack of obligation)',
+          'should / ought to give advice and make recommendations'
+        ],
+        markers: 'must vs have to, mustn’t vs don’t have to',
+        questions: [
+          { q: 'You _____ touch that wire! It is extremely dangerous (prohibition).', ans: "mustn't", opts: ["mustn't", "don't have to", 'needn’t', 'ought to'] },
+          { q: 'Tomorrow is Sunday, so we _____ wake up early.', ans: "don't have to", opts: ["don't have to", "mustn't", "can't", 'shouldn’t'] }
+        ]
+      },
+      {
+        id: 'g_modal_perf', category: 'Modals & Modal Perfects', title: 'Modal Perfects', level: 'B2',
+        pos: 'must have + past participle → certainty in the past',
+        neg: "can't have + past participle → impossibility in the past",
+        ques: 'may/might have (possibility) | could have (alternative) | should have (criticism)',
+        uses: [
+          'must have + p.p.: express a certainty in the past',
+          "can't have + p.p.: express an impossibility in the past",
+          'may/might have + p.p.: express a possibility in the past',
+          'could have + p.p.: suggest an alternative past action',
+          'should have + p.p.: express a criticism of a past action'
+        ],
+        markers: 'modal + have + past participle',
+        questions: [
+          { q: 'The streets are completely wet. It _____ (rain) during the night (certainty).', ans: 'must have rained', opts: ['must have rained', "can't have rained", 'should have rained', 'could rain'] },
+          { q: 'You failed because you didn’t study. You _____ (study) harder (criticism).', ans: 'should have studied', opts: ['should have studied', 'must have studied', "can't have studied", 'may study'] }
+        ]
+      },
+      {
+        id: 'g_ger_inf', category: 'Gerunds & Infinitives', title: 'Gerunds (-ing) vs. to + Infinitive', level: 'B1',
+        pos: 'Gerund (-ing) only: admit, avoid, can’t stand, can’t imagine, consider, don’t mind, enjoy, finish, imagine, mention, miss, practise, report, suggest',
+        neg: 'to + infinitive only: afford, agree, arrange, ask, choose, decide, expect, hope, learn, manage, pretend, promise, seem, tempt, want',
+        ques: 'Both (-ing OR to + inf): begin, hate, like, love, prefer, start',
+        uses: [
+          'After prepositions and as the subject of a sentence, use -ing.',
+          'Verbs like enjoy, avoid, suggest, finish ALWAYS take -ing.',
+          'Verbs like decide, afford, promise, manage, hope ALWAYS take to + infinitive.'
+        ],
+        markers: 'avoid + -ing | decide + to inf | love + both',
+        questions: [
+          { q: 'She suggested _____ (go) to the new Italian restaurant.', ans: 'going', opts: ['going', 'to go', 'go', 'gone'] },
+          { q: 'We can’t afford _____ (buy) a new car right now.', ans: 'to buy', opts: ['to buy', 'buying', 'buy', 'bought'] }
+        ]
+      },
+      {
+        id: 'g_relatives', category: 'Relative Clauses', title: 'Relative Pronouns & Clauses', level: 'B1',
+        pos: 'who/that (people) | which/that (things) | where (places) | when (times) | whose (possession)',
+        neg: 'Defining: She’s the girl who helped me. (Essential info, no commas)',
+        ques: 'Non-defining: The girl, who was very clever, helped me. (Extra info, between commas, NO "that")',
+        uses: [
+          'Defining relative clause: essential information about the noun they follow.',
+          'Non-defining relative clause: extra, non-essential information (always with commas; "that" cannot be used).'
+        ],
+        markers: 'who, which, where, when, whose',
+        questions: [
+          { q: 'That is the author _____ book won the international prize (possession).', ans: 'whose', opts: ['whose', 'who', 'which', 'where'] },
+          { q: 'Madrid, _____ is the capital of Spain, has great museums (non-defining).', ans: 'which', opts: ['which', 'that', 'where', 'whose'] }
+        ]
+      },
+      {
+        id: 'g_conditionals', category: 'Conditionals', title: 'First, Second & Third Conditionals', level: 'B1',
+        pos: '1st: <if + present simple>, <will + infinitive> (possible/probable future)',
+        neg: '2nd: <if + past simple>, <would + infinitive> (hypothetical present/future)',
+        ques: '3rd: <if + past perfect>, <would have + past participle> (hypothetical past)',
+        uses: [
+          'First conditional: possible or probable future events.',
+          'Second conditional: hypothetical present and future situations.',
+          'Third conditional: hypothetical events in the past (impossible to change now).'
+        ],
+        markers: 'If + Present → Will | If + Past → Would | If + Had + p.p. → Would have + p.p.',
+        questions: [
+          { q: 'If it rains tomorrow, we _____ (stay) at home (1st conditional).', ans: 'will stay', opts: ['will stay', 'would stay', 'would have stayed', 'stayed'] },
+          { q: 'If I _____ (know) you were in hospital, I would have visited you (3rd conditional).', ans: 'had known', opts: ['had known', 'knew', 'know', 'would know'] }
+        ]
+      },
+      {
+        id: 'g_reported', category: 'Reported Speech', title: 'Reported Speech: Tenses & Reporting Verbs', level: 'B2',
+        pos: 'Present simple → Past simple | Present cont. → Past cont. | Present perfect → Past perfect',
+        neg: 'Past simple → Past perfect | will → would | can → could | must → have to',
+        ques: 'Patterns: say/explain/declare + that | agree/offer/promise + to inf | tell/invite/order + obj + to inf | apologize (for)/suggest + gerund',
+        uses: [
+          'He said, "I watch TV." → He said he watched TV.',
+          'He declared that he loved her. (verb + that clause)',
+          'She offered to pay for the tickets. (verb + to + infinitive)',
+          'He told her to sit down. (verb + object + to + infinitive)',
+          'She apologized for being late. (verb + gerund)'
+        ],
+        markers: 'say that | tell someone to | apologize for + -ing',
+        questions: [
+          { q: '"I will call you," he said. → He said he _____ me.', ans: 'would call', opts: ['would call', 'will call', 'called', 'had called'] },
+          { q: 'She apologized for _____ (be) late to the meeting.', ans: 'being', opts: ['being', 'to be', 'be', 'been'] }
+        ]
+      },
+      {
+        id: 'g_passive', category: 'The Passive', title: 'The Passive Voice (All Tenses)', level: 'B1',
+        pos: 'Present simple: open → is opened | Present cont.: is opening → is being opened',
+        neg: 'Past simple: opened → was opened | Past cont.: was opening → was being opened | Present/Past perf.: has/had been opened',
+        ques: 'Future: will open → will be opened | be going to: is going to open → is going to be opened',
+        uses: [
+          'Active: The driver (subject) opened (verb) the door (object).',
+          'Passive: The door (subject) was opened (verb) by the driver (agent).',
+          'Use: Emphasize the action (= the verb) rather than who or what carried out the action (= the agent).'
+        ],
+        markers: 'be (in the active tense) + past participle (+ by agent)',
+        questions: [
+          { q: 'Active: "The driver opened the door." → Passive: "The door _____ by the driver."', ans: 'was opened', opts: ['was opened', 'is opened', 'has opened', 'was opening'] },
+          { q: 'Active: "They are opening the new museum." → Passive: "The new museum _____."', ans: 'is being opened', opts: ['is being opened', 'is opened', 'was being opened', 'will be opened'] }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // LISTENING & READING GRADUADOS
+    // =========================================================================
+    const SKILLS_CONTENT = [
+      {
+        id: 'sr1', level: 'A2', title: 'A Weekend Trip to Edinburgh',
+        audioText: 'Last weekend, Emma took an early train from London to Edinburgh. Although the weather was chilly and windy, she walked along the Royal Mile, visited the historic castle, and tried traditional Scottish shortbread in a cozy café.',
+        passage: 'Last weekend, Emma took an early train from London to Edinburgh. Although the weather was chilly and windy, she walked along the Royal Mile, visited the historic castle, and tried traditional Scottish shortbread in a cozy café near the old town.',
+        question: 'How did Emma travel to Edinburgh?',
+        options: ['By early train', 'By plane', 'By rental car', 'By overnight bus'],
+        answer: 'By early train'
+      },
+      {
+        id: 'sr2', level: 'B1', title: 'Remote Work & Productivity',
+        audioText: 'Many companies have adopted hybrid work models. Studies show that employees save commuting time and report higher satisfaction, provided teams maintain clear communication channels and regular check-ins.',
+        passage: 'In recent years, many companies have permanently adopted hybrid work models. Recent workplace studies show that employees save hours of commuting time and report higher job satisfaction, provided that teams maintain clear communication channels and structured weekly check-ins.',
+        question: 'What is required for hybrid work to succeed according to the text?',
+        options: ['Clear communication channels', 'Working late every night', 'Eliminating all meetings', 'Living near the office'],
+        answer: 'Clear communication channels'
+      },
+      {
+        id: 'sr3', level: 'C1', title: 'Cognitive Benefits of Bilingualism',
+        audioText: 'Neuroscience research indicates that managing two languages strengthens executive control in the brain, enhancing task-switching abilities and delaying the onset of age-related cognitive decline.',
+        passage: 'Contemporary neuroscience research indicates that constantly managing two active languages strengthens the brain’s executive control network. Bilingual individuals consistently demonstrate superior task-switching abilities, heightened selective attention, and greater cognitive reserve later in life.',
+        question: 'Which brain function is strengthened by managing two languages?',
+        options: ['Executive control network', 'Visual reflex speed only', 'Short-term auditory fatigue', 'Motor coordination'],
+        answer: 'Executive control network'
+      }
+    ];
+
+    // =========================================================================
+    // ESTADO GLOBAL
+    // =========================================================================
+    let state = {
+      user: null,
+      profile: { displayName: 'Estudiante', cefrLevel: 'B1', goal: 'general', onboardingCompleted: false, xp: 0, streak: 0 },
+      section: 'vocab',
+      vocabSubMode: 'flashcards',
+      grammarCategory: 'ALL',
+      selectedGrammarId: 'g_pres_simple',
+      muted: false,
+      theme: 'light',
+      progress: {},
+      classes: [],
+      activeClassId: null
+    };
+
+    function saveLocalFallback() {
+      if (!state.user) return;
+      localStorage.setItem('vmu_v7_' + state.user.email, JSON.stringify({
+        profile: state.profile,
+        progress: state.progress,
+        classes: state.classes
+      }));
+    }
+
+    function loadLocalFallback(email) {
+      const raw = localStorage.getItem('vmu_v7_' + email);
+      if (raw) {
+        const d = JSON.parse(raw);
+        state.profile = { ...state.profile, ...(d.profile || {}) };
+        state.progress = d.progress || {};
+        state.classes = d.classes || [];
+      }
+    }
+
+    // =========================================================================
+    // 1. AUTENTICACIÓN
+    // =========================================================================
+    let authMode = 'login';
+    function switchAuthTab(m) {
+      authMode = m;
+      document.getElementById('tab-login').className = m === 'login' ? 'flex-1 py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition' : 'flex-1 py-2.5 rounded-xl text-xs font-extrabold text-slate-300';
+      document.getElementById('tab-register').className = m === 'register' ? 'flex-1 py-2.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white transition' : 'flex-1 py-2.5 rounded-xl text-xs font-extrabold text-slate-300';
+      document.getElementById('reg-name-wrap').classList.toggle('hidden', m === 'login');
+      document.getElementById('auth-submit-btn').textContent = m === 'login' ? 'Entrar a VocabMaster' : 'Crear Cuenta y Evaluar Nivel';
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-pass').value;
+      const displayName = document.getElementById('auth-name').value.trim() || email.split('@')[0];
+      const errEl = document.getElementById('auth-error');
+      errEl.classList.add('hidden');
+
+      if (hasSupabase) {
+        try {
+          if (authMode === 'register') {
+            const { data, error } = await sb.auth.signUp({ email, password });
+            if (error) throw error;
+            if (data.user) {
+              await sb.from('profiles').upsert({
+                id: data.user.id,
+                username: email.split('@')[0] + '_' + Math.floor(Math.random() * 999),
+                display_name: displayName,
+                onboarding_completed: false
+              });
+              await initUserSession(data.user);
+            }
+          } else {
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            await initUserSession(data.user);
+          }
+        } catch (err) {
+          errEl.textContent = err.message || 'Error de autenticación';
+          errEl.classList.remove('hidden');
+        }
+      } else {
+        state.user = { id: 'local_' + email, email };
+        loadLocalFallback(email);
+        if (authMode === 'register') {
+          state.profile.displayName = displayName;
+          state.profile.onboardingCompleted = false;
+        }
+        enterAppAfterAuth();
+      }
+    }
+
+    async function initUserSession(user) {
+      state.user = user;
+      let { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).single();
+      if (!prof) {
+        const fallbackName = user.email ? user.email.split('@')[0] : 'Estudiante';
+        await sb.from('profiles').upsert({
+          id: user.id,
+          username: fallbackName + '_' + Math.floor(Math.random() * 999),
+          display_name: fallbackName,
+          onboarding_completed: false
+        });
+        prof = { display_name: fallbackName, cefr_level: 'B1', learning_goal: 'general', onboarding_completed: false, xp: 0, streak: 0 };
+      }
+      state.profile = {
+        displayName: prof.display_name,
+        cefrLevel: prof.cefr_level || 'B1',
+        goal: prof.learning_goal || 'general',
+        onboardingCompleted: !!prof.onboarding_completed,
+        xp: prof.xp || 0,
+        streak: prof.streak || 0
+      };
+      await loadUserProgressFromCloud();
+      await loadUserClassesFromCloud();
+      enterAppAfterAuth();
+    }
+
+    function enterAppAfterAuth() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      if (!state.profile.onboardingCompleted) {
+        startOnboarding();
+      } else {
+        document.getElementById('onboarding-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        updateTopBar();
+        switchSection(state.section);
+      }
+    }
+
+    async function logoutUser() {
+      if (hasSupabase) await sb.auth.signOut();
+      state.user = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('onboarding-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 2. ONBOARDING DIAGNÓSTICO ADAPTATIVO
+    // =========================================================================
+    const ONBOARDING_STEPS = [
+      {
+        type: 'choice',
+        title: '¿Cuál es tu objetivo principal con el inglés?',
+        subtitle: 'Adaptaremos el vocabulario, los audios y los textos a tu meta.',
+        key: 'goal',
+        options: [
+          { val: 'academic', label: '🎓 Instituto, Bachillerato o Exámenes Oficiales' },
+          { val: 'business', label: '💼 Trabajo, Entrevistas y Negocios' },
+          { val: 'travel', label: '✈️ Viajes y Conversación Cotidiana' },
+          { val: 'general', label: '🚀 Dominio General y Cultura' }
+        ]
+      },
+      {
+        type: 'choice',
+        title: '¿Cómo describirías tu nivel actual?',
+        subtitle: 'Esto calibra la dificultad inicial de las siguientes 5 preguntas.',
+        key: 'selfLevel',
+        options: [
+          { val: 'A1', label: '🌱 Principiante (Entiendo frases muy básicas)' },
+          { val: 'B1', label: '🌿 Intermedio (Puedo mantener conversaciones sencillas)' },
+          { val: 'B2', label: '🌳 Intermedio-Alto (Leo artículos y entiendo estructuras complejas)' },
+          { val: 'C1', label: '🏆 Avanzado (Busco precisión léxica y gramatical)' }
+        ]
+      },
+      {
+        type: 'quiz', weight: 1,
+        title: 'Pregunta 1/5 · Present Simple vs. Continuous',
+        prompt: 'Completa: "My sister _____ in a hospital, so she often works at night."',
+        options: ['works', 'is working', 'work', 'have worked'],
+        correct: 'works'
+      },
+      {
+        type: 'quiz', weight: 2,
+        title: 'Pregunta 2/5 · Time Expressions (when / while)',
+        prompt: 'Completa: "He left the house while it _____ heavily."',
+        options: ['was raining', 'rained', 'has rained', 'rains'],
+        correct: 'was raining'
+      },
+      {
+        type: 'quiz', weight: 3,
+        title: 'Pregunta 3/5 · Third Conditional',
+        prompt: 'Completa: "If I _____ more time yesterday, I would have helped you."',
+        options: ['had had', 'have had', 'would have', 'had'],
+        correct: 'had had'
+      },
+      {
+        type: 'quiz', weight: 4,
+        title: 'Pregunta 4/5 · Gerunds & Infinitives',
+        prompt: 'Elige la forma correcta: "She apologized for _____ late."',
+        options: ['being', 'to be', 'be', 'been'],
+        correct: 'being'
+      },
+      {
+        type: 'quiz', weight: 5,
+        title: 'Pregunta 5/5 · Modal Perfects',
+        prompt: 'Completa (crítica sobre el pasado): "You _____ harder for yesterday’s exam."',
+        options: ['should have studied', 'must have studied', "can't have studied", 'may study'],
+        correct: 'should have studied'
+      }
+    ];
+
+    let obIndex = 0, obAnswers = {};
+    function reopenOnboarding() { document.getElementById('app-shell').classList.add('hidden'); startOnboarding(); }
+    function startOnboarding() { obIndex = 0; obAnswers = { score: 0 }; document.getElementById('onboarding-screen').classList.remove('hidden'); renderOnboardingStep(); }
+
+    function renderOnboardingStep() {
+      const step = ONBOARDING_STEPS[obIndex];
+      const pct = Math.round(((obIndex + 1) / ONBOARDING_STEPS.length) * 100);
+      document.getElementById('ob-step-label').textContent = `Paso ${obIndex + 1} de ${ONBOARDING_STEPS.length}`;
+      document.getElementById('ob-progress-bar').style.width = `${pct}%`;
+
+      const body = document.getElementById('onboarding-body');
+      if (step.type === 'choice') {
+        body.innerHTML = `
+          <h2 class="text-xl sm:text-2xl font-extrabold mb-1">${step.title}</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mb-5">${step.subtitle}</p>
+          <div class="space-y-2.5">
+            ${step.options.map(o => `<button onclick="answerOnboardingChoice('${step.key}', '${o.val}')" class="w-full p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-indigo-600 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/40 text-left font-bold text-sm transition">${o.label}</button>`).join('')}
+          </div>`;
+      } else {
+        body.innerHTML = `
+          <h2 class="text-lg sm:text-xl font-extrabold text-indigo-600 dark:text-indigo-400 mb-2">${step.title}</h2>
+          <p class="text-base sm:text-lg font-bold mb-5">${step.prompt}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${step.options.map(opt => `<button onclick="answerOnboardingQuiz('${opt.replace(/'/g, "\\'")}', '${step.correct.replace(/'/g, "\\'")}', ${step.weight})" class="p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-indigo-600 font-bold text-sm text-left transition">${opt}</button>`).join('')}
+          </div>`;
+      }
+    }
+
+    function answerOnboardingChoice(key, val) { obAnswers[key] = val; obIndex++; renderOnboardingStep(); }
+    function answerOnboardingQuiz(selected, correct, weight) {
+      if (selected === correct) obAnswers.score += weight;
+      obIndex++;
+      if (obIndex < ONBOARDING_STEPS.length) renderOnboardingStep();
+      else finishOnboarding();
+    }
+
+    async function finishOnboarding() {
+      const pts = obAnswers.score || 0;
+      let level = 'A2';
+      if (pts >= 13) level = 'C1';
+      else if (pts >= 9) level = 'B2';
+      else if (pts >= 5) level = 'B1';
+      else if (pts >= 2) level = 'A2';
+      else level = 'A1';
+
+      state.profile.cefrLevel = level;
+      state.profile.goal = obAnswers.goal || 'general';
+      state.profile.onboardingCompleted = true;
+
+      if (hasSupabase && state.user) {
+        await sb.from('profiles').update({ cefr_level: level, learning_goal: state.profile.goal, onboarding_completed: true }).eq('id', state.user.id);
+      } else saveLocalFallback();
+
+      if (typeof confetti === 'function') confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+      document.getElementById('onboarding-body').innerHTML = `
+        <div class="text-center py-4 space-y-4">
+          <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white font-extrabold text-3xl flex items-center justify-center mx-auto shadow-xl">${level}</div>
+          <h2 class="text-2xl font-extrabold">¡Nivel Asignado: ${level}!</h2>
+          <p class="text-sm text-slate-500 max-w-md mx-auto">Hemos adaptado tus lecturas, audios, temario de gramática y vocabulario a tu perfil <b>${level}</b>.</p>
+          <button onclick="enterAppAfterAuth()" class="px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-lg">Comenzar a Entrenar →</button>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 3. UTILIDADES Y NAVEGACIÓN
+    // =========================================================================
+    function speakText(text, lang = 'en-US', rate = 1.0) {
+      if (state.muted || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = rate;
+      window.speechSynthesis.speak(u);
+    }
+
+    function toggleMute() {
+      state.muted = !state.muted;
+      if (state.muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('mute-icon').setAttribute('data-lucide', state.muted ? 'volume-x' : 'volume-2');
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.classList.toggle('dark', state.theme === 'dark');
+      document.getElementById('theme-icon').setAttribute('data-lucide', state.theme === 'dark' ? 'sun' : 'moon');
+      lucide.createIcons();
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
+      el.className = `${bg} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs font-extrabold animate-pop`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    async function recordUserResult(itemId, label, isCorrect, xpGain = 10) {
+      if (!state.progress[itemId]) state.progress[itemId] = { label, mastered: false, failed: 0 };
+      if (isCorrect) {
+        state.progress[itemId].mastered = true;
+        state.profile.xp += xpGain;
+        state.profile.streak += 1;
+      } else {
+        state.progress[itemId].failed += 1;
+        state.profile.streak = 0;
+      }
+      updateTopBar();
+
+      if (hasSupabase && state.user) {
+        await sb.from('user_progress').upsert({ user_id: state.user.id, item_id: itemId, mastered: state.progress[itemId].mastered, failed_count: state.progress[itemId].failed });
+        await sb.from('profiles').update({ xp: state.profile.xp, streak: state.profile.streak }).eq('id', state.user.id);
+      } else saveLocalFallback();
+    }
+
+    async function loadUserProgressFromCloud() {
+      if (!hasSupabase || !state.user) return;
+      const { data } = await sb.from('user_progress').select('*').eq('user_id', state.user.id);
+      if (data) data.forEach(row => { state.progress[row.item_id] = { label: row.item_id, mastered: row.mastered, failed: row.failed_count }; });
+    }
+
+    function updateTopBar() {
+      document.getElementById('badge-cefr').textContent = state.profile.cefrLevel || 'B1';
+      document.getElementById('header-user-name').textContent = state.profile.displayName || 'Estudiante';
+      document.getElementById('stat-xp').textContent = `${state.profile.xp || 0} XP`;
+      document.getElementById('stat-streak').textContent = state.profile.streak || 0;
+      document.getElementById('failed-badge').textContent = Object.values(state.progress).filter(p => p.failed > 0).length;
+    }
+
+    function openFailedModal() {
+      const list = document.getElementById('failed-list');
+      const entries = Object.entries(state.progress).filter(([, v]) => v.failed > 0);
+      list.innerHTML = entries.length === 0
+        ? `<p class="text-center text-sm text-slate-400 py-8">🎉 ¡No tienes fallos pendientes!</p>`
+        : entries.map(([id, v]) => `<div class="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex justify-between items-center text-xs font-bold"><span>${v.label || id}</span><span class="text-rose-600">${v.failed} fallo(s)</span></div>`).join('');
+      document.getElementById('modal-failed').classList.remove('hidden');
+    }
+
+    function switchSection(sec) {
+      state.section = sec;
+      document.querySelectorAll('.sec-tab').forEach(b => {
+        const active = b.dataset.section === sec;
+        b.className = active
+          ? 'sec-tab flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-indigo-600 text-white shadow-sm'
+          : 'sec-tab flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800';
+      });
+
+      if (sec === 'vocab') renderVocabSection();
+      else if (sec === 'grammar') renderGrammarSection();
+      else if (sec === 'skills') renderSkillsSection();
+      else if (sec === 'classes') renderClassesSection();
+      else if (sec === 'exam') renderExamSection();
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 4. SECCIÓN VOCABULARIO
+    // =========================================================================
+    function getCombinedVocabPool() {
+      const classWords = state.classes.flatMap(c => (c.items || []).map(it => ({
+        id: it.id, level: state.profile.cefrLevel, topic: `${c.name} · ${it.topic}`, term: it.term, definition: it.definition, pos: it.pos || 'noun',
+        examples: it.example ? it.example.split('|').map(s => s.trim()) : [
+          `In class we learned how to use ${it.term} in a real sentence.`,
+          `Knowing the meaning of ${it.term} is very useful for exams.`,
+          `Can you write an example using ${it.term} today?`
+        ]
+      })));
+      return [...classWords, ...BASE_VOCAB];
+    }
+
+    let vIndex = 0, vFlipped = false;
+    function renderVocabSection() {
+      const pool = getCombinedVocabPool();
+      if (vIndex >= pool.length) vIndex = 0;
+      const w = pool[vIndex];
+      const randomExample = w.examples[Math.floor(Math.random() * w.examples.length)];
+      const masked = randomExample.replace(new RegExp(w.term, 'gi'), '_____');
+
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-extrabold">Entrenamiento Léxico Individual</h2>
+              <p class="text-xs text-slate-500">Incluye tus mazos base y el vocabulario compartido de tus clases.</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="state.vocabSubMode='flashcards'; renderVocabSection()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.vocabSubMode === 'flashcards' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">Tarjetas</button>
+              <button onclick="state.vocabSubMode='cloze'; renderVocabSection()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.vocabSubMode === 'cloze' ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}">Completar Frase</button>
+            </div>
+          </div>
+
+          ${state.vocabSubMode === 'flashcards' ? `
+            <div onclick="vFlipped=!vFlipped; document.getElementById('v-card').classList.toggle('rotate-y-180', vFlipped)" class="perspective-1000 h-72 cursor-pointer select-none">
+              <div id="v-card" class="relative w-full h-full transition-transform duration-500 transform-style-3d ${vFlipped ? 'rotate-y-180' : ''}">
+                <div class="absolute inset-0 backface-hidden rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-7 flex flex-col justify-between shadow-lg">
+                  <div class="flex justify-between text-xs font-bold text-indigo-600">
+                    <span>${w.topic} (${w.level})</span>
+                    <button onclick="event.stopPropagation(); speakText('${w.term.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950">🔊 Escuchar</button>
+                  </div>
+                  <h3 class="text-4xl font-extrabold text-center my-auto">${w.term}</h3>
+                  <p class="text-center text-xs text-slate-400">Toca para ver traducción y ejemplo</p>
+                </div>
+                <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-[2rem] bg-indigo-50 dark:bg-slate-900 border-2 border-indigo-500 p-7 flex flex-col justify-between shadow-lg text-center">
+                  <span class="text-xs font-extrabold text-indigo-600">Significado</span>
+                  <div class="my-auto space-y-2">
+                    <h3 class="text-3xl font-extrabold">${w.definition}</h3>
+                    <p class="text-xs sm:text-sm italic text-slate-600 dark:text-slate-300">"${randomExample}"</p>
+                  </div>
+                  <div class="flex justify-center gap-3" onclick="event.stopPropagation()">
+                    <button onclick="recordUserResult('${w.id}', '${w.term}', false); vIndex++; vFlipped=false; renderVocabSection();" class="px-5 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold">Repasar luego</button>
+                    <button onclick="recordUserResult('${w.id}', '${w.term}', true, 12); vIndex++; vFlipped=false; renderVocabSection();" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">¡Dominada!</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : `
+            <div class="p-6 sm:p-8 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 text-center">
+              <span class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 text-xs font-extrabold">Significado: ${w.definition}</span>
+              <p class="text-xl sm:text-2xl font-extrabold">"${masked}"</p>
+              <div class="grid grid-cols-2 gap-2.5">
+                ${[w.term, 'Reliable', 'Achieve', 'Ubiquitous'].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4).sort(() => Math.random() - 0.5).map(opt => `
+                  <button onclick="if('${opt}'==='${w.term}'){ recordUserResult('${w.id}','${w.term}',true,12); showToast('✅ ¡Correcto!','success'); } else { recordUserResult('${w.id}','${w.term}',false); showToast('❌ Era: ${w.term}','error'); } vIndex++; renderVocabSection();" class="p-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-indigo-600 font-extrabold text-sm">
+                    ${opt}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `}
+        </div>`;
+    }
+
+    // =========================================================================
+    // 5. SECCIÓN GRAMMAR (BASADA EN BASIC_GRAMMAR.pdf — 8 BLOQUES OFICIALES)
+    // =========================================================================
+    function renderGrammarSection() {
+      const categories = ['ALL', ...new Set(GRAMMAR_TOPICS.map(t => t.category))];
+      const filtered = state.grammarCategory === 'ALL'
+        ? GRAMMAR_TOPICS
+        : GRAMMAR_TOPICS.filter(t => t.category === state.grammarCategory);
+
+      const current = filtered.find(t => t.id === state.selectedGrammarId) || filtered[0];
+      state.selectedGrammarId = current.id;
+
+      document.getElementById('workspace').innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${categories.map(cat => `
+              <button onclick="state.grammarCategory='${cat}'; renderGrammarSection()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap border transition ${state.grammarCategory === cat ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'}">
+                ${cat === 'ALL' ? '📚 Todo el Temario (17 temas)' : cat}
+              </button>
+            `).join('')}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div class="p-4 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5 h-fit max-h-[540px] overflow-y-auto">
+              ${filtered.map(t => `
+                <button onclick="state.selectedGrammarId='${t.id}'; renderGrammarSection()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold text-left transition ${t.id === current.id ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100'}">
+                  <span class="truncate pr-2">${t.title}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] shrink-0 ${t.id === current.id ? 'bg-white/20' : 'bg-slate-200 dark:bg-slate-700'}">${t.level}</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="lg:col-span-2 space-y-4">
+              <div class="p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[11px] font-extrabold uppercase text-indigo-600">${current.category}</span>
+                    <h2 class="text-2xl font-extrabold">${current.title}</h2>
+                  </div>
+                  <span class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 text-xs font-extrabold">Nivel ${current.level}</span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-2 text-xs font-mono-code">
+                  <div class="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200/70 dark:border-emerald-900 text-emerald-900 dark:text-emerald-200">
+                    <b>(+) POSITIVE / RULE:</b> ${current.pos}
+                  </div>
+                  <div class="p-3 rounded-xl bg-rose-50/80 dark:bg-rose-950/40 border border-rose-200/70 dark:border-rose-900 text-rose-900 dark:text-rose-200">
+                    <b>(-) NEGATIVE / CONTRAST:</b> ${current.neg}
+                  </div>
+                  <div class="p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-900 text-indigo-900 dark:text-indigo-200">
+                    <b>(?) QUESTION / PATTERN:</b> ${current.ques}
+                  </div>
+                </div>
+
+                <div class="space-y-1">
+                  <div class="text-xs font-extrabold uppercase text-slate-400">Usos y Ejemplos Clave (Apuntes):</div>
+                  <ul class="list-disc list-inside text-xs sm:text-sm text-slate-700 dark:text-slate-300 space-y-1">
+                    ${current.uses.map(u => `<li>${u}</li>`).join('')}
+                  </ul>
+                </div>
+                <p class="text-xs text-slate-500"><b>Palabras clave / Marcadores:</b> <i>${current.markers}</i></p>
+              </div>
+
+              <div class="p-6 rounded-[2rem] bg-gradient-to-br from-indigo-50 to-white dark:from-slate-900 dark:to-indigo-950/30 border border-indigo-200 dark:border-indigo-900 space-y-5">
+                <span class="text-xs font-extrabold uppercase text-indigo-600">✍️ Ejercicios del Tema</span>
+                ${current.questions.map((item, qIdx) => `
+                  <div class="space-y-2.5 ${qIdx > 0 ? 'pt-4 border-t border-indigo-100 dark:border-slate-800' : ''}">
+                    <p class="text-sm sm:text-base font-extrabold">${qIdx + 1}. ${item.q}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      ${item.opts.map(opt => `
+                        <button onclick="checkGrammarAns('${current.id}_${qIdx}', '${current.title}', '${opt.replace(/'/g, "\\'")}', '${item.ans.replace(/'/g, "\\'")}')" class="p-3 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-600 font-bold text-xs sm:text-sm text-left transition">
+                          ${opt}
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function checkGrammarAns(id, name, sel, ans) {
+      if (sel === ans) {
+        recordUserResult(id, `Grammar: ${name}`, true, 15);
+        speakText(ans);
+        showToast('✅ ¡Correcto según tus apuntes! +15 XP', 'success');
+      } else {
+        recordUserResult(id, `Grammar: ${name}`, false);
+        showToast(`❌ Incorrecto. Respuesta: ${ans}`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 6. SECCIÓN LISTENING & READING
+    // =========================================================================
+    let skillIdx = 0;
+    function renderSkillsSection() {
+      const item = SKILLS_CONTENT[skillIdx % SKILLS_CONTENT.length];
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-extrabold">Laboratorio de Listening & Reading</h2>
+              <p class="text-xs text-slate-500">Adaptado a tu nivel <b>${state.profile.cefrLevel}</b></p>
+            </div>
+            <button onclick="skillIdx++; renderSkillsSection()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Siguiente Lectura →</button>
+          </div>
+
+          <div class="p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-lg font-extrabold">${item.title} <span class="ml-2 px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-600 text-xs">${item.level}</span></h3>
+              <div class="flex gap-2">
+                <button onclick="speakText('${item.audioText.replace(/'/g, "\\'")}', 'en-US', 1.0)" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">🔊 Escuchar (1.0x)</button>
+                <button onclick="speakText('${item.audioText.replace(/'/g, "\\'")}', 'en-US', 0.7)" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">🐢 Lento (0.7x)</button>
+              </div>
+            </div>
+
+            <details class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <summary class="text-xs font-extrabold text-indigo-600 cursor-pointer">📖 Mostrar / Ocultar Texto (Reading)</summary>
+              <p class="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-200">${item.passage}</p>
+            </details>
+
+            <div class="pt-2 space-y-3">
+              <p class="font-extrabold text-sm">Comprensión: ${item.question}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                ${item.options.map(opt => `
+                  <button onclick="if('${opt.replace(/'/g, "\\'")}'==='${item.answer.replace(/'/g, "\\'")}'){ recordUserResult('${item.id}','Skill: ${item.title}',true,20); showToast('✅ ¡Comprensión perfecta! +20 XP','success'); } else { recordUserResult('${item.id}','Skill: ${item.title}',false); showToast('❌ Revisa el audio o texto','error'); }" class="p-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 hover:border-indigo-600 text-xs sm:text-sm font-bold text-left">
+                    ${opt}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 7. CLASES COLECTIVAS (CÓDIGO 7 CARACTERES + CHAT SOLO TEXTO)
+    // =========================================================================
+    function generate7CharCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 7; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    async function loadUserClassesFromCloud() {
+      if (!hasSupabase || !state.user) return;
+      const { data: memberships } = await sb.from('class_members').select('class_id').eq('user_id', state.user.id);
+      if (!memberships || memberships.length === 0) { state.classes = []; return; }
+      const ids = memberships.map(m => m.class_id);
+      const { data: classesData } = await sb.from('classes').select('*').in('id', ids);
+      if (classesData) {
+        for (const cls of classesData) {
+          const { data: items } = await sb.from('class_items').select('*').eq('class_id', cls.id).order('created_at', { ascending: false });
+          const { data: msgs } = await sb.from('class_messages').select('*').eq('class_id', cls.id).order('created_at', { ascending: true }).limit(80);
+          cls.items = items || [];
+          cls.messages = msgs || [];
+        }
+        state.classes = classesData;
+        if (!state.activeClassId && state.classes.length > 0) state.activeClassId = state.classes[0].id;
+      }
+    }
+
+    async function createNewClass(e) {
+      e.preventDefault();
+      const name = document.getElementById('cls-name').value.trim();
+      const desc = document.getElementById('cls-desc').value.trim();
+      const code = generate7CharCode();
+
+      if (hasSupabase && state.user) {
+        const { data: newCls, error } = await sb.from('classes').insert({ code, name, description: desc, owner_id: state.user.id }).select().single();
+        if (error) { showToast(error.message, 'error'); return; }
+        await sb.from('class_members').insert({ class_id: newCls.id, user_id: state.user.id });
+        await loadUserClassesFromCloud();
+        state.activeClassId = newCls.id;
+      } else {
+        const newCls = { id: 'cls_' + Date.now(), code, name, description: desc, items: [], messages: [] };
+        state.classes.push(newCls);
+        state.activeClassId = newCls.id;
+        saveLocalFallback();
+      }
+      showToast(`Clase creada · Código: ${code}`, 'success');
+      renderClassesSection();
+    }
+
+    async function joinClassByCode(e) {
+      e.preventDefault();
+      const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+      if (code.length !== 7) { showToast('El código debe tener exactamente 7 caracteres', 'error'); return; }
+
+      if (hasSupabase && state.user) {
+        const { data: rows } = await sb.rpc('join_class_by_code', { p_code: code });
+        const cls = rows && rows[0];
+        if (!cls) { showToast('No existe ninguna clase con ese código', 'error'); return; }
+        await loadUserClassesFromCloud();
+        state.activeClassId = cls.id;
+        showToast(`¡Te uniste a ${cls.name}!`, 'success');
+        renderClassesSection();
+      }
+    }
+
+    async function addItemToClass(e) {
+      e.preventDefault();
+      const cls = state.classes.find(c => c.id === state.activeClassId);
+      if (!cls) return;
+      const topic = document.getElementById('ci-topic').value.trim() || 'Tema General';
+      const term = document.getElementById('ci-term').value.trim();
+      const definition = document.getElementById('ci-def').value.trim();
+
+      if (hasSupabase && state.user) {
+        await sb.from('class_items').insert({ class_id: cls.id, topic, term, definition, created_by: state.user.id });
+        await loadUserClassesFromCloud();
+      } else {
+        cls.items.unshift({ id: 'ci_' + Date.now(), topic, term, definition });
+        saveLocalFallback();
+      }
+      showToast('Añadido a la clase (progreso individual activo)', 'success');
+      renderClassesSection();
+    }
+
+    async function sendClassChatMessage(e) {
+      e.preventDefault();
+      const input = document.getElementById('chat-msg-input');
+      const content = input.value.trim();
+      if (!content) return;
+      const cls = state.classes.find(c => c.id === state.activeClassId);
+      if (!cls) return;
+      input.value = '';
+
+      if (hasSupabase && state.user) {
+        await sb.from('class_messages').insert({ class_id: cls.id, user_id: state.user.id, sender_name: state.profile.displayName, content });
+        await loadUserClassesFromCloud();
+      } else {
+        cls.messages.push({ sender_name: state.profile.displayName, content, created_at: new Date().toISOString() });
+        saveLocalFallback();
+      }
+      renderClassesSection();
+    }
+
+    function renderClassesSection() {
+      const activeCls = state.classes.find(c => c.id === state.activeClassId) || state.classes[0];
+      if (activeCls) state.activeClassId = activeCls.id;
+
+      document.getElementById('workspace').innerHTML = `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <form onsubmit="joinClassByCode(event)" class="p-5 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+              <h3 class="font-extrabold text-base">🔑 Unirse a una Clase</h3>
+              <p class="text-xs text-slate-500">Introduce el código de 7 caracteres de tu compañero o profesor.</p>
+              <div class="flex gap-2">
+                <input id="join-code-input" maxlength="7" required placeholder="Ej. X9K2M7P" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono-code uppercase font-extrabold text-sm tracking-widest" />
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Unirme</button>
+              </div>
+            </form>
+
+            <form onsubmit="createNewClass(event)" class="p-5 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+              <h3 class="font-extrabold text-base">➕ Crear Nueva Clase Colectiva</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="cls-name" required placeholder="Nombre (Ej. Inglés 2º Bach)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold" />
+                <input id="cls-desc" placeholder="Descripción breve..." class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Generar Clase y Código de 7 Dígitos</button>
+            </form>
+          </div>
+
+          ${state.classes.length > 0 ? `
+            <div class="flex gap-2 overflow-x-auto no-scrollbar">
+              ${state.classes.map(c => `
+                <button onclick="state.activeClassId='${c.id}'; renderClassesSection()" class="px-4 py-2 rounded-xl text-xs font-extrabold border transition shrink-0 ${c.id === activeCls.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'}">
+                  🏫 ${c.name} <span class="ml-1 font-mono-code opacity-80">[${c.code}]</span>
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <div class="lg:col-span-2 p-5 sm:p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                  <div>
+                    <h3 class="text-lg font-extrabold">${activeCls.name}</h3>
+                    <p class="text-xs text-slate-500">Contenido colectivo · Tu progreso personal es 100 % independiente.</p>
+                  </div>
+                  <div class="px-3.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800 text-xs font-extrabold">
+                    Código: <span class="font-mono-code text-indigo-600 dark:text-indigo-300 select-all">${activeCls.code}</span>
+                  </div>
+                </div>
+
+                <form onsubmit="addItemToClass(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input id="ci-topic" required placeholder="Tema (Ej. Unit 1)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold" />
+                  <input id="ci-term" required placeholder="Palabra en inglés" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+                  <input id="ci-def" required placeholder="Traducción" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">+ Subir a Clase</button>
+                </form>
+
+                <div class="space-y-2 max-h-72 overflow-y-auto">
+                  ${(activeCls.items || []).length === 0 ? '<p class="text-xs text-slate-400 text-center py-6">Aún no hay palabras en esta clase. ¡Sube la primera!</p>' : activeCls.items.map(it => `
+                    <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                      <div>
+                        <span class="text-[10px] font-extrabold uppercase text-indigo-600">${it.topic}</span>
+                        <div class="font-extrabold text-sm">${it.term} — <span class="font-normal text-slate-500">${it.definition}</span></div>
+                      </div>
+                      <span class="text-[11px] font-bold ${state.progress[it.id]?.mastered ? 'text-emerald-600' : 'text-slate-400'}">
+                        ${state.progress[it.id]?.mastered ? '✅ Dominada por ti' : 'Pendiente'}
+                      </span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <!-- CHAT DE CLASE (ÚNICAMENTE MENSAJES DE TEXTO) -->
+              <div class="p-5 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col h-[420px]">
+                <div class="pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <h4 class="font-extrabold text-sm">💬 Chat de Clase</h4>
+                  <span class="text-[10px] text-slate-400">Solo mensajes de texto</span>
+                </div>
+                <div class="flex-1 overflow-y-auto py-3 space-y-2.5">
+                  ${(activeCls.messages || []).length === 0 ? '<p class="text-xs text-slate-400 text-center my-auto pt-12">Saluda a tus compañeros de clase...</p>' : activeCls.messages.map(m => `
+                    <div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 text-xs">
+                      <div class="font-extrabold text-indigo-600 dark:text-indigo-400 mb-0.5">${String(m.sender_name || '').replace(/</g, '&lt;')}</div>
+                      <p class="text-slate-700 dark:text-slate-200 break-words">${m.content.replace(/</g, '&lt;')}</p>
+                    </div>
+                  `).join('')}
+                </div>
+                <form onsubmit="sendClassChatMessage(event)" class="pt-2 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+                  <input id="chat-msg-input" maxlength="600" required placeholder="Escribe un mensaje..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+                  <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">Enviar</button>
+                </form>
+              </div>
+            </div>
+          ` : ''}
+        </div>`;
+    }
+
+    // =========================================================================
+    // 8. GENERADOR DE EXAMEN FINAL PERSONALIZADO (CON TODOS TUS APUNTES)
+    // =========================================================================
+    let activeExam = null;
+    function renderExamSection() {
+      if (activeExam) { renderActiveExam(); return; }
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-xl mx-auto p-6 sm:p-8 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg space-y-5">
+          <div>
+            <h2 class="text-2xl font-extrabold">📝 Generador de Examen Final</h2>
+            <p class="text-xs text-slate-500 mt-1">Selecciona los bloques que deseas evaluar. Incluye todo el temario de tus apuntes de gramática.</p>
+          </div>
+          <form onsubmit="startCustomExam(event)" class="space-y-4">
+            <div class="space-y-2">
+              <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <input type="checkbox" id="ex-vocab" checked class="w-4 h-4 text-indigo-600" />
+                <span class="text-sm font-bold">📚 Vocabulario (Mazos base + Clases)</span>
+              </label>
+              <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <input type="checkbox" id="ex-tenses" checked class="w-4 h-4 text-indigo-600" />
+                <span class="text-sm font-bold">⏳ Tenses, Used to & Time Expressions</span>
+              </label>
+              <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <input type="checkbox" id="ex-modals" checked class="w-4 h-4 text-indigo-600" />
+                <span class="text-sm font-bold">🔑 Modals, Modal Perfects & Gerunds/Infinitives</span>
+              </label>
+              <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <input type="checkbox" id="ex-adv-grammar" checked class="w-4 h-4 text-indigo-600" />
+                <span class="text-sm font-bold">🏛️ Conditionals, Relatives, Reported Speech & Passive</span>
+              </label>
+              <label class="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <input type="checkbox" id="ex-skills" checked class="w-4 h-4 text-indigo-600" />
+                <span class="text-sm font-bold">🎧 Comprensión Listening & Reading</span>
+              </label>
+            </div>
+            <div>
+              <label class="block text-xs font-extrabold uppercase text-slate-500 mb-1">Número de preguntas</label>
+              <select id="ex-count" class="w-full px-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold">
+                <option value="5">5 preguntas (Simulacro rápido)</option>
+                <option value="10" selected>10 preguntas (Examen estándar)</option>
+                <option value="20">20 preguntas (Examen global completo)</option>
+              </select>
+            </div>
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-sm shadow-lg">Generar y Comenzar Examen</button>
+          </form>
+        </div>`;
+    }
+
+    function startCustomExam(e) {
+      e.preventDefault();
+      const incVocab = document.getElementById('ex-vocab').checked;
+      const incTenses = document.getElementById('ex-tenses').checked;
+      const incModals = document.getElementById('ex-modals').checked;
+      const incAdv = document.getElementById('ex-adv-grammar').checked;
+      const incSkills = document.getElementById('ex-skills').checked;
+      const count = parseInt(document.getElementById('ex-count').value, 10);
+
+      let bank = [];
+      if (incVocab) {
+        getCombinedVocabPool().forEach(v => {
+          bank.push({
+            id: v.id, area: 'Vocabulario',
+            prompt: `¿Cuál es el significado correcto de "${v.term}"?`,
+            options: [v.definition, 'Ocultar información', 'Retraso innecesario', 'Acuerdo temporal'].sort(() => Math.random() - 0.5),
+            answer: v.definition
+          });
+        });
+      }
+
+      GRAMMAR_TOPICS.forEach(t => {
+        const isTenseCat = ['Tenses & Used to', 'Time Expressions'].includes(t.category);
+        const isModalCat = ['Modals & Modal Perfects', 'Gerunds & Infinitives'].includes(t.category);
+        const isAdvCat = ['Relative Clauses', 'Conditionals', 'Reported Speech', 'The Passive'].includes(t.category);
+
+        if ((isTenseCat && incTenses) || (isModalCat && incModals) || (isAdvCat && incAdv)) {
+          t.questions.forEach((item, idx) => {
+            bank.push({
+              id: `${t.id}_${idx}`,
+              area: `Grammar · ${t.title}`,
+              prompt: item.q,
+              options: [...item.opts].sort(() => Math.random() - 0.5),
+              answer: item.ans
+            });
+          });
+        }
+      });
+
+      if (incSkills) {
+        SKILLS_CONTENT.forEach(s => {
+          bank.push({
+            id: s.id, area: 'Reading / Listening',
+            prompt: `Texto: "${s.passage}" — Pregunta: ${s.question}`,
+            options: [...s.options].sort(() => Math.random() - 0.5),
+            answer: s.answer
+          });
+        });
+      }
+
+      if (bank.length === 0) { showToast('Selecciona al menos un bloque de contenido', 'error'); return; }
+      activeExam = { questions: bank.sort(() => Math.random() - 0.5).slice(0, count), answers: {} };
+      renderActiveExam();
+    }
+
+    function renderActiveExam() {
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-3xl mx-auto space-y-5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xl font-extrabold">Examen en Curso (${activeExam.questions.length} preguntas)</h2>
+            <button onclick="activeExam=null; renderExamSection()" class="text-xs font-bold text-rose-600">Cancelar</button>
+          </div>
+          ${activeExam.questions.map((q, idx) => `
+            <div class="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+              <span class="text-[11px] font-extrabold text-indigo-600 uppercase">${idx + 1}. ${q.area}</span>
+              <p class="font-bold text-sm sm:text-base">${q.prompt}</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${q.options.map(opt => `
+                  <button onclick="activeExam.answers[${idx}]='${opt.replace(/'/g, "\\'")}'; renderActiveExam()" class="p-3 rounded-xl border-2 text-left text-xs sm:text-sm font-bold transition ${activeExam.answers[idx] === opt ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60' : 'border-slate-200 dark:border-slate-800'}">
+                    ${opt}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+          <button onclick="gradeActiveExam()" class="w-full py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-base shadow-lg">Entregar y Calificar Examen</button>
+        </div>`;
+    }
+
+    async function gradeActiveExam() {
+      let correctCount = 0;
+      const total = activeExam.questions.length;
+      for (let i = 0; i < total; i++) {
+        const q = activeExam.questions[i];
+        const ok = activeExam.answers[i] === q.answer;
+        if (ok) correctCount++;
+        await recordUserResult(q.id, q.prompt.slice(0, 45), ok, 15);
+      }
+      const grade10 = ((correctCount / total) * 10).toFixed(1);
+      if (correctCount / total >= 0.7 && typeof confetti === 'function') confetti({ particleCount: 90, spread: 80 });
+
+      const reviewHtml = activeExam.questions.map((q, i) => {
+        const userAns = activeExam.answers[i] || 'Sin responder';
+        const ok = userAns === q.answer;
+        return `
+          <div class="p-3.5 rounded-2xl border text-left text-xs ${ok ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900' : 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900'}">
+            <div class="font-extrabold mb-1">${ok ? '✅' : '❌'} ${i + 1}. ${q.prompt}</div>
+            <div>Tu respuesta: <b>${userAns}</b> ${!ok ? `· Correcta: <b class="text-emerald-600">${q.answer}</b>` : ''}</div>
+          </div>`;
+      }).join('');
+
+      activeExam = null;
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-2xl mx-auto p-6 sm:p-8 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl text-center space-y-5">
+          <div class="text-5xl font-extrabold text-indigo-600">${grade10} / 10</div>
+          <h2 class="text-2xl font-extrabold">Has acertado ${correctCount} de ${total} preguntas</h2>
+          <p class="text-xs text-slate-500">Los fallos se han guardado automáticamente en tu panel de revisión ⚠️.</p>
+          <div class="space-y-2 max-h-80 overflow-y-auto pr-1">${reviewHtml}</div>
+          <button onclick="renderExamSection()" class="px-8 py-3 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm">Configurar Nuevo Examen</button>
+        </div>`;
+    }
+
+    // =========================================================================
+    // INICIALIZACIÓN AUTOMÁTICA DE SESIÓN
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      if (hasSupabase) {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session && session.user) await initUserSession(session.user);
+      }
+    });
+  </script>
+</body>
+</html>
