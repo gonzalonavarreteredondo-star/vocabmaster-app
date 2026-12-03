@@ -1056,6 +1056,7 @@ async function initUserSession(user) {
     xp: prof.xp || 0,
     streak: prof.streak || 0
   };
+  state.isDbAdmin = prof.role === 'admin';
 
   const saved = getSavedAccounts().find(a => a.email.toLowerCase() === (user.email || '').toLowerCase());
   if (saved) {
@@ -2087,7 +2088,8 @@ async function loadUserClassesFromCloud() {
         })).sort((a, b) => b.xp - a.xp);
       }
 
-      cls.items = items || [];
+      cls.items = (items || []).filter(it => it.status !== 'pending');
+      cls.pendingItems = (items || []).filter(it => it.status === 'pending');
       cls.messages = msgs || [];
       cls.members = membersDetailed;
     }
@@ -2173,8 +2175,14 @@ async function addItemToClass(e) {
   const definition = document.getElementById('ci-def').value.trim();
 
   if (hasSupabase && state.user) {
-    await sb.from('class_items').insert({ class_id: cls.id, topic, term, definition, created_by: state.user.id });
+    const { data: added, error } = await sb.from('class_items').insert({ class_id: cls.id, topic, term, definition, created_by: state.user.id }).select('status');
+    if (error) { showToast(error.message, 'error'); return; }
     await loadUserClassesFromCloud();
+    if (added && added[0] && added[0].status === 'pending') {
+      showToast('⏳ Esta palabra la tiene que aprobar el administrador antes de que la vea la clase', 'error');
+      renderClassesSection();
+      return;
+    }
   } else {
     cls.items.unshift({ id: 'ci_' + Date.now(), topic, term, definition });
     saveLocalFallback();
@@ -2194,9 +2202,15 @@ async function bulkImportToClass(e) {
 
   if (hasSupabase && state.user) {
     const rows = parsed.map(p => ({ class_id: cls.id, topic: p.topic, term: p.term, definition: p.definition, example: p.example, created_by: state.user.id }));
-    const { error } = await sb.from('class_items').insert(rows);
+    const { data: added, error } = await sb.from('class_items').insert(rows).select('status');
     if (error) { showToast(error.message, 'error'); return; }
     await loadUserClassesFromCloud();
+    const pend = (added || []).filter(r => r.status === 'pending').length;
+    if (pend > 0) {
+      showToast(`✅ ${parsed.length - pend} añadidas · ⏳ ${pend} pendientes de aprobar por el administrador`, 'error');
+      renderClassesSection();
+      return;
+    }
   } else {
     cls.items = [...parsed, ...(cls.items || [])];
     saveLocalFallback();
@@ -2307,6 +2321,8 @@ function renderClassesSection() {
           </button>
         </div>
 
+        ${renderPendingItemsBox(activeCls, members)}
+
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           ${members.map((m, idx) => `
             <div class="flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 shrink-0">
@@ -2390,11 +2406,87 @@ function renderClassesSection() {
 }
 
 // =========================================================================
+// MODERACIÓN: palabras indebidas pendientes de aprobar por el admin
+// (el filtro está en Supabase; aquí solo se muestran y se aprueban/rechazan)
+// =========================================================================
+function pendingItemRowHTML(it, authorName, className) {
+  return `
+    <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900">
+      <div class="text-xs min-w-0">
+        <div class="font-extrabold break-words">${fxEscape(it.term)} → ${fxEscape(it.definition)}</div>
+        <div class="text-[10px] text-slate-500 font-bold">
+          ${className ? `Clase: ${fxEscape(className)} · ` : ''}Tema: ${fxEscape(it.topic)} · Por: ${fxEscape(authorName || '¿?')}${it.flag_reason ? ` · Detectado: "${fxEscape(it.flag_reason)}"` : ''}
+        </div>
+      </div>
+      <div class="flex gap-1.5 shrink-0">
+        <button onclick="moderateClassItem('${it.id}', true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold">✅ Aprobar</button>
+        <button onclick="moderateClassItem('${it.id}', false)" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold">🗑️ Rechazar</button>
+      </div>
+    </div>`;
+}
+
+function renderPendingItemsBox(cls, members) {
+  const list = cls.pendingItems || [];
+  if (list.length === 0) return '';
+  const nameOf = id => ((members || []).find(m => m.id === id) || {}).displayName;
+  if (state.isDbAdmin) {
+    return `
+      <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 space-y-2">
+        <div class="text-xs font-extrabold text-amber-800 dark:text-amber-200">🚩 ${list.length} palabra(s) pendientes de tu aprobación (la clase no las ve)</div>
+        ${list.map(it => pendingItemRowHTML(it, nameOf(it.created_by))).join('')}
+      </div>`;
+  }
+  return `
+    <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200">
+      ⏳ Tienes ${list.length} palabra(s) esperando la aprobación del administrador: ${list.map(it => fxEscape(it.term)).join(', ')}
+    </div>`;
+}
+
+async function moderateClassItem(id, approve) {
+  if (!hasSupabase || !state.user) return;
+  if (!approve && !confirm('¿Rechazar esta palabra? Se borrará de la clase.')) return;
+  const res = approve
+    ? await sb.from('class_items').update({ status: 'approved' }).eq('id', id).select('id')
+    : await sb.from('class_items').delete().eq('id', id).select('id');
+  if (res.error || !res.data || res.data.length === 0) {
+    showToast('No se pudo: solo el administrador puede revisar palabras', 'error');
+    return;
+  }
+  showToast(approve ? '✅ Palabra aprobada: ya la ve la clase' : '🗑️ Palabra rechazada y borrada', 'success');
+  await loadUserClassesFromCloud();
+  if (state.section === 'admin') adminLoadPending(); else renderClassesSection();
+}
+
+async function adminLoadPending() {
+  const box = document.getElementById('adm-moderation');
+  if (!box) return;
+  if (!hasSupabase || !state.user || !state.isDbAdmin) { box.innerHTML = ''; return; }
+  const { data, error } = await sb.from('class_items').select('id, term, definition, topic, flag_reason, created_by, class_id, created_at').eq('status', 'pending').order('created_at', { ascending: true });
+  if (error) { box.innerHTML = `<div class="text-xs text-rose-600 font-bold">Error cargando pendientes: ${fxEscape(error.message)}</div>`; return; }
+  const list = data || [];
+  let classNames = {}, authors = {};
+  if (list.length) {
+    const { data: cls } = await sb.from('classes').select('id, name').in('id', [...new Set(list.map(i => i.class_id))]);
+    (cls || []).forEach(c => { classNames[c.id] = c.name; });
+    const { data: profs } = await sb.from('profiles').select('id, display_name').in('id', [...new Set(list.map(i => i.created_by))]);
+    (profs || []).forEach(p => { authors[p.id] = p.display_name; });
+  }
+  box.innerHTML = `
+    <div class="p-6 rounded-[2rem] bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 space-y-3 shadow-sm">
+      <h3 class="text-lg font-extrabold">🚩 Palabras pendientes de revisar (${list.length})</h3>
+      <p class="text-xs text-slate-500">Las palabras de clase con contenido indebido no se publican hasta que las apruebes. Si las rechazas, se borran.</p>
+      ${list.length === 0
+        ? '<div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">✅ No hay nada pendiente.</div>'
+        : list.map(it => pendingItemRowHTML(it, authors[it.created_by], classNames[it.class_id])).join('')}
+    </div>`;
+}
+
+// =========================================================================
 // 8. PANEL EXCLUSIVO DE ADMIN (PIN OCULTO)
 // =========================================================================
 function openAdminAccess() {
   const email = (state.user?.email || '').toLowerCase();
-  if (ADMIN_EMAILS.includes(email)) {
+  if (ADMIN_EMAILS.includes(email) || state.isDbAdmin) {
     state.adminUnlocked = true;
   }
   navigateTo({ section: 'admin' });
@@ -2496,6 +2588,8 @@ function renderAdminSection() {
         <p class="text-xs text-slate-500">Añade vocabulario en bloque o crea nuevos temas de gramática con ejercicios.</p>
       </div>
 
+      <div id="adm-moderation"></div>
+
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <form onsubmit="adminBulkAddGlobalVocab(event)" class="p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3.5 shadow-sm">
           <h3 class="text-lg font-extrabold">📥 Subida Masiva de Vocabulario</h3>
@@ -2542,6 +2636,7 @@ function renderAdminSection() {
         </form>
       </div>
     </div>`;
+  adminLoadPending();
 }
 
 // =========================================================================
