@@ -1,6 +1,6 @@
 // VocabMaster Ultra · Service Worker básico
 // 👉 Cada vez que publiques cambios, sube el número de versión (v2, v3...)
-const CACHE = 'vocabmaster-v8';
+const CACHE = 'vocabmaster-v9';
 const SHELL = ['/', '/index.html', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', event => {

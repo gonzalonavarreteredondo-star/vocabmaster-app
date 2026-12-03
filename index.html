@@ -1067,6 +1067,10 @@ async function initUserSession(user) {
     streak: prof.streak || 0
   };
   state.isDbAdmin = prof.role === 'admin';
+  try {
+    const { data: canMod } = await sb.rpc('can_moderate');
+    state.canModerate = !!canMod || state.isDbAdmin;
+  } catch { state.canModerate = state.isDbAdmin; }
 
   const saved = getSavedAccounts().find(a => a.email.toLowerCase() === (user.email || '').toLowerCase());
   if (saved) {
@@ -2381,13 +2385,16 @@ function renderClassesSection() {
                 <div class="flex items-center gap-2.5">
                   <button type="button" onclick="speakText('${it.term.replace(/'/g, "\\'")}', 'en-US')" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">🔊</button>
                   <div>
-                    <span class="text-[10px] font-extrabold uppercase text-indigo-600">${it.topic}</span>
-                    <div class="font-extrabold text-sm">${it.term} — <span class="font-normal text-slate-500">${it.definition}</span></div>
+                    <span class="text-[10px] font-extrabold uppercase text-indigo-600">${fxEscape(it.topic)}</span>
+                    <div class="font-extrabold text-sm">${fxEscape(it.term)} — <span class="font-normal text-slate-500">${fxEscape(it.definition)}</span></div>
                   </div>
                 </div>
-                <span class="text-[11px] font-bold shrink-0 ${state.progress[it.id]?.mastered ? 'text-emerald-600' : 'text-slate-400'}">
-                  ${state.progress[it.id]?.mastered ? '✅ Dominada' : 'Pendiente'}
-                </span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-[11px] font-bold ${state.progress[it.id]?.mastered ? 'text-emerald-600' : 'text-slate-400'}">
+                    ${state.progress[it.id]?.mastered ? '✅ Dominada' : 'Por estudiar'}
+                  </span>
+                  ${(state.canModerate || it.created_by === state.user?.id) && it.created_by ? `<button type="button" onclick="deleteClassItem('${it.id}')" title="Eliminar palabra de la clase" class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-xs">🗑️</button>` : ''}
+                </div>
               </div>
             `).join('')}
           </div>
@@ -2439,7 +2446,7 @@ function renderPendingItemsBox(cls, members) {
   const list = cls.pendingItems || [];
   if (list.length === 0) return '';
   const nameOf = id => ((members || []).find(m => m.id === id) || {}).displayName;
-  if (state.isDbAdmin) {
+  if (state.canModerate) {
     return `
       <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 space-y-2">
         <div class="text-xs font-extrabold text-amber-800 dark:text-amber-200">🚩 ${list.length} palabra(s) pendientes de tu aprobación (la clase no las ve)</div>
@@ -2450,6 +2457,19 @@ function renderPendingItemsBox(cls, members) {
     <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200">
       ⏳ Tienes ${list.length} palabra(s) esperando la aprobación del administrador: ${list.map(it => fxEscape(it.term)).join(', ')}
     </div>`;
+}
+
+async function deleteClassItem(id) {
+  if (!hasSupabase || !state.user) return;
+  if (!confirm('¿Eliminar esta palabra de la clase? No se puede deshacer.')) return;
+  const res = await sb.from('class_items').delete().eq('id', id).select('id');
+  if (res.error || !res.data || res.data.length === 0) {
+    showToast('No tienes permiso para borrar esta palabra', 'error');
+    return;
+  }
+  showToast('🗑️ Palabra eliminada de la clase', 'success');
+  await loadUserClassesFromCloud();
+  renderClassesSection();
 }
 
 async function moderateClassItem(id, approve) {
