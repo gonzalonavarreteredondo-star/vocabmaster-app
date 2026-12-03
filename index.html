@@ -1,0 +1,2497 @@
+<!DOCTYPE html>
+<html lang="es" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="VocabMaster" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <title>VocabMaster Ultra Studio — Repetición Espaciada & Entrenamiento Léxico</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          animation: {
+            'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+            'pop': 'pop 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
+            'slide-up': 'slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1)'
+          },
+          keyframes: {
+            shake: {
+              '10%, 90%': { transform: 'translate3d(-2px, 0, 0)' },
+              '20%, 80%': { transform: 'translate3d(4px, 0, 0)' },
+              '30%, 50%, 70%': { transform: 'translate3d(-6px, 0, 0)' },
+              '40%, 60%': { transform: 'translate3d(6px, 0, 0)' }
+            },
+            pop: {
+              '0%': { transform: 'scale(0.95)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' }
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(100%)', opacity: '0.4' },
+              '100%': { transform: 'translateY(0)', opacity: '1' }
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .perspective-1000 { perspective: 1200px; }
+    .transform-style-3d { transform-style: preserve-3d; }
+    .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- PANTALLA DE LOGIN PREMIUM                                             -->
+  <!-- ===================================================================== -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-100 via-slate-50 to-slate-100 dark:from-indigo-950/50 dark:via-[#090d16] dark:to-[#060910]">
+    <div class="max-w-md w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-[2rem] shadow-2xl p-7 sm:p-9 animate-pop">
+      <div class="flex flex-col items-center text-center mb-7">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-fuchsia-600 flex items-center justify-center text-white font-extrabold text-3xl shadow-xl shadow-indigo-600/30 mb-4">
+          V
+        </div>
+        <h1 class="font-extrabold text-2xl sm:text-3xl tracking-tight">VocabMaster <span class="bg-gradient-to-r from-indigo-600 to-violet-500 bg-clip-text text-transparent">Ultra</span></h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Plataforma de Alto Rendimiento Léxico & SM-2</p>
+      </div>
+
+      <div id="auth-loading" class="hidden py-10 text-center text-sm font-bold text-slate-500">
+        <div class="w-10 h-10 mx-auto mb-3 rounded-full border-4 border-indigo-200 border-t-indigo-600 animate-spin"></div>
+        Cargando tus datos de la nube…
+      </div>
+
+      <form id="auth-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
+          <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="py-2 rounded-xl bg-white dark:bg-slate-700 shadow-sm">Entrar</button>
+          <button type="button" id="auth-tab-signup" onclick="setAuthMode('signup')" class="py-2 rounded-xl text-slate-500">Crear cuenta</button>
+        </div>
+        <div id="signup-name-wrap" class="hidden">
+          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Tu nombre</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="text" id="signup-name" maxlength="30" autocomplete="nickname" placeholder="Ej. Ana" class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none transition" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Email</label>
+          <div class="relative">
+            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="email" id="login-user" required autocomplete="email" placeholder="tu@email.com" class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none transition" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Contraseña</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input type="password" id="login-pass" required minlength="8" autocomplete="current-password" placeholder="Mínimo 8 caracteres" class="w-full pl-10 pr-4 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none transition" />
+          </div>
+        </div>
+        <div id="login-error" class="hidden p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 text-xs font-bold text-center"></div>
+        <div id="login-info" class="hidden p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold text-center"></div>
+        <button type="submit" id="auth-submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.99] disabled:opacity-60 text-white font-bold text-sm shadow-lg shadow-indigo-600/30 transition-all">
+          Iniciar Sesión
+        </button>
+        <button type="button" id="auth-forgot" onclick="handleForgotPassword()" class="w-full text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">¿Olvidaste la contraseña?</button>
+      </form>
+      <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-center text-slate-400">
+        Optimizado para Escritorio, iPhone y Android
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APLICACIÓN PRINCIPAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    
+    <!-- TOP HEADER RESPONSIVO -->
+    <header class="sticky top-0 z-30 pt-safe bg-white/90 dark:bg-[#0d1320]/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
+        
+        <!-- Izquierda: Falladas + Repaso Hoy + Marca -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+          <button onclick="openFailedModal()" class="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/70 font-bold text-xs transition active:scale-95">
+            <span>⚠️</span>
+            <span class="hidden sm:inline">Falladas</span>
+            <span id="failed-badge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[11px] font-extrabold text-white bg-rose-600 rounded-full">0</span>
+          </button>
+
+          <button onclick="filterDueToday()" class="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/70 font-bold text-xs transition active:scale-95" title="Repasos SM-2 programados para hoy">
+            <span>🧠</span>
+            <span class="hidden sm:inline">Hoy</span>
+            <span id="due-badge" class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[11px] font-extrabold text-white bg-amber-600 rounded-full">0</span>
+          </button>
+
+          <div class="hidden xl:flex items-center gap-2.5 pl-2.5 border-l border-slate-200 dark:border-slate-800">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-extrabold shadow-sm">V</div>
+            <div>
+              <h1 class="font-extrabold text-sm tracking-tight leading-none">VocabMaster <span class="text-indigo-600 dark:text-indigo-400">Ultra</span></h1>
+              <p class="text-[10px] font-semibold text-slate-500 mt-0.5"><span id="sync-dot" title="Sincronizado con la nube">☁️</span> <span id="header-user-role">Usuario</span></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Centro: Barra de Dominio (Escritorio) + Meta y Racha (Siempre visible) -->
+        <div class="flex items-center gap-2 sm:gap-4 flex-1 max-w-md justify-end sm:justify-center">
+          <div class="hidden md:block flex-1">
+            <div class="flex justify-between text-[11px] font-bold mb-1">
+              <span class="text-slate-600 dark:text-slate-300 truncate max-w-[130px]" id="header-deck-name">Todas</span>
+              <span class="text-indigo-600 dark:text-indigo-400" id="header-mastery-pct">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="header-mastery-bar" class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <div class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-[11px] sm:text-xs font-extrabold" title="Meta diaria">
+              <span>🎯</span>
+              <span id="stat-daily">0/20</span>
+            </div>
+            <div class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200/80 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 text-[11px] sm:text-xs font-extrabold" title="Racha actual">
+              <span>🔥</span>
+              <span id="stat-streak">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Derecha: Mute, Dirección, Estadísticas, Tema, Salir -->
+        <div class="flex items-center gap-1 sm:gap-1.5">
+          <button id="btn-mute" onclick="toggleMute()" class="flex items-center gap-1 p-2 sm:px-2.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold border border-slate-200 dark:border-slate-700 transition active:scale-95" title="Silenciar / Activar voz">
+            <i id="mute-icon" data-lucide="volume-2" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+            <span id="mute-label" class="hidden lg:inline">Sonido</span>
+          </button>
+
+          <button onclick="toggleDirection()" class="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-[11px] sm:text-xs font-extrabold border border-slate-200 dark:border-slate-700 active:scale-95" title="Cambiar dirección">
+            <span id="dir-label">🇬🇧→🇪🇸</span>
+          </button>
+
+          <button onclick="openAnalyticsModal()" class="hidden sm:flex p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition" title="Estadísticas">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </button>
+
+          <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 transition active:scale-95" title="Cambiar tema">
+            <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+          </button>
+
+          <button onclick="logoutUser()" class="hidden sm:flex p-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 text-rose-600 border border-rose-200 dark:border-rose-900 transition" title="Cerrar sesión">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de dominio compacta solo móvil -->
+      <div class="md:hidden px-3 pb-2 flex items-center gap-2">
+        <span class="text-[10px] font-bold text-slate-500 truncate max-w-[110px]" id="mobile-deck-name">🌐 Todas</span>
+        <div class="flex-1 h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="mobile-mastery-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <span class="text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400" id="mobile-mastery-pct">0%</span>
+      </div>
+
+      <!-- Banner de Filtro Especial -->
+      <div id="special-banner" class="hidden bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white px-3 sm:px-6 py-2 text-xs font-bold">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+          <span id="special-banner-text" class="truncate">Filtro activo</span>
+          <button onclick="clearSpecialFilter()" class="shrink-0 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[11px] font-extrabold">
+            Salir del filtro
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra Horizontal de Carpetas -->
+      <div class="bg-slate-50/90 dark:bg-[#090d16]/80 border-t border-slate-200/70 dark:border-slate-800/70">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar" id="folder-bar"></div>
+      </div>
+    </header>
+
+    <!-- NAVEGACIÓN DE ESCRITORIO (OCULTA EN MÓVIL) -->
+    <nav class="hidden md:block max-w-7xl w-full mx-auto px-6 pt-4 pb-1">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2">
+        <button data-mode="flashcards" onclick="switchMode('flashcards')" class="mode-tab"><i data-lucide="layers" class="w-4 h-4"></i> SM-2 Flashcards</button>
+        <button data-mode="quiz" onclick="switchMode('quiz')" class="mode-tab"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Quiz</button>
+        <button data-mode="cloze" onclick="switchMode('cloze')" class="mode-tab"><i data-lucide="file-text" class="w-4 h-4"></i> Completar Frase</button>
+        <button data-mode="typing" onclick="switchMode('typing')" class="mode-tab"><i data-lucide="keyboard" class="w-4 h-4"></i> Dictado</button>
+        <button data-mode="match" onclick="switchMode('match')" class="mode-tab"><i data-lucide="puzzle" class="w-4 h-4"></i> Emparejar</button>
+        <button data-mode="scramble" onclick="switchMode('scramble')" class="mode-tab"><i data-lucide="shuffle" class="w-4 h-4"></i> Letras</button>
+        <button data-mode="speaking" onclick="switchMode('speaking')" class="mode-tab"><i data-lucide="mic" class="w-4 h-4"></i> Pronunciación</button>
+        <button data-mode="gravity" onclick="switchMode('gravity')" class="mode-tab"><i data-lucide="rocket" class="w-4 h-4"></i> Arcade</button>
+        <div class="h-6 w-px bg-slate-300 dark:bg-slate-700 mx-1 shrink-0"></div>
+        <button data-mode="reader" onclick="switchMode('reader')" class="mode-tab"><i data-lucide="book-open" class="w-4 h-4"></i> Extractor Texto</button>
+        <button data-mode="library" onclick="switchMode('library')" class="mode-tab"><i data-lucide="folder-cog" class="w-4 h-4"></i> Biblioteca & Admin</button>
+      </div>
+    </nav>
+
+    <!-- ÁREA DE TRABAJO PRINCIPAL (CON ESPACIO INFERIOR PARA LA BARRA MÓVIL) -->
+    <main id="workspace" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 pb-28 md:pb-16"></main>
+
+    <!-- BARRA DE NAVEGACIÓN INFERIOR ESTILO APP NATIVA (SOLO MÓVIL < 768px) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 pb-safe bg-white/95 dark:bg-[#0d1320]/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 shadow-[0_-8px_25px_-5px_rgba(0,0,0,0.08)]">
+      <div class="grid grid-cols-5 h-16 px-1">
+        <button data-mob-mode="flashcards" onclick="switchMode('flashcards')" class="mob-tab flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500 transition">
+          <i data-lucide="layers" class="w-5 h-5"></i>
+          <span>Tarjetas</span>
+        </button>
+        <button data-mob-mode="quiz" onclick="switchMode('quiz')" class="mob-tab flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500 transition">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          <span>Quiz</span>
+        </button>
+        <button data-mob-mode="cloze" onclick="switchMode('cloze')" class="mob-tab flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500 transition">
+          <i data-lucide="file-text" class="w-5 h-5"></i>
+          <span>Frases</span>
+        </button>
+        <button data-mob-mode="games" onclick="openMobileGamesDrawer()" class="mob-tab flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500 transition">
+          <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+          <span>Juegos</span>
+        </button>
+        <button data-mob-mode="library" onclick="switchMode('library')" class="mob-tab flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-500 transition">
+          <i data-lucide="folder-cog" class="w-5 h-5"></i>
+          <span>Biblioteca</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- CAJÓN DESLIZANTE MÓVIL (MÁS MODOS + ESTADÍSTICAS + SALIR) -->
+  <div id="mobile-drawer" class="fixed inset-0 z-50 hidden md:hidden bg-slate-950/60 backdrop-blur-sm flex items-end" onclick="if(event.target===this) closeMobileGamesDrawer()">
+    <div class="w-full bg-white dark:bg-slate-900 rounded-t-[2rem] border-t border-slate-200 dark:border-slate-800 p-5 pb-safe animate-slide-up space-y-4">
+      <div class="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full mx-auto"></div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base">Modos Avanzados & Herramientas</h3>
+          <p class="text-xs text-slate-500" id="drawer-user-info">Sesión activa</p>
+        </div>
+        <button onclick="closeMobileGamesDrawer()" class="p-2 rounded-full bg-slate-100 dark:bg-slate-800"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <button onclick="selectDrawerMode('typing')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-1.5 active:scale-95">
+          <i data-lucide="keyboard" class="w-5 h-5 text-indigo-600"></i>
+          <span class="text-xs font-bold">Dictado</span>
+        </button>
+        <button onclick="selectDrawerMode('match')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-1.5 active:scale-95">
+          <i data-lucide="puzzle" class="w-5 h-5 text-emerald-600"></i>
+          <span class="text-xs font-bold">Emparejar</span>
+        </button>
+        <button onclick="selectDrawerMode('scramble')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-1.5 active:scale-95">
+          <i data-lucide="shuffle" class="w-5 h-5 text-amber-600"></i>
+          <span class="text-xs font-bold">Letras</span>
+        </button>
+        <button onclick="selectDrawerMode('speaking')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-1.5 active:scale-95">
+          <i data-lucide="mic" class="w-5 h-5 text-rose-600"></i>
+          <span class="text-xs font-bold">Voz / Habla</span>
+        </button>
+        <button onclick="selectDrawerMode('gravity')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-1.5 active:scale-95">
+          <i data-lucide="rocket" class="w-5 h-5 text-violet-600"></i>
+          <span class="text-xs font-bold">Arcade</span>
+        </button>
+        <button onclick="selectDrawerMode('reader')" class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex flex-col items-center gap-1.5 active:scale-95">
+          <i data-lucide="book-open" class="w-5 h-5 text-cyan-600"></i>
+          <span class="text-xs font-bold">Extractor</span>
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 gap-2.5">
+        <button onclick="closeMobileGamesDrawer(); openAnalyticsModal();" class="py-3 px-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Estadísticas
+        </button>
+        <button onclick="closeMobileGamesDrawer(); logoutUser();" class="py-3 px-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 font-bold text-xs flex items-center justify-center gap-2">
+          <i data-lucide="log-out" class="w-4 h-4"></i> Cerrar Sesión
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-container" class="fixed top-20 md:top-auto md:bottom-6 right-4 left-4 md:left-auto z-50 flex flex-col items-center md:items-end gap-2 pointer-events-none"></div>
+
+  <!-- MODAL: FAILED WORDS -->
+  <div id="modal-failed" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-pop">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-rose-50/70 dark:bg-rose-950/30">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">⚠️</span>
+          <div>
+            <h2 class="font-extrabold text-base sm:text-lg">Palabras Falladas</h2>
+            <p class="text-xs text-slate-500">Aciértalas en el modo entrenamiento para sacarlas de aquí.</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-failed')" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="failed-list-container" class="p-4 sm:p-5 overflow-y-auto flex-1 space-y-2.5"></div>
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 flex justify-between items-center">
+        <button onclick="clearAllFailed()" class="text-xs font-bold text-slate-500 hover:text-rose-600">Vaciar lista</button>
+        <button id="btn-practice-failed" onclick="startTrainingMode()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-md">
+          <i data-lucide="flame" class="w-4 h-4"></i> Entrenar Falladas
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ANALYTICS & HEATMAP -->
+  <div id="modal-analytics" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-pop">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-2"><i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-600"></i> Estadísticas & Curva SM-2</h2>
+        <button onclick="closeModal('modal-analytics')" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div id="analytics-content" class="p-5 overflow-y-auto space-y-6"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: FOLDER -->
+  <div id="modal-folder" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-pop">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 id="folder-modal-title" class="font-extrabold text-lg">Nueva Carpeta</h2>
+        <button onclick="closeModal('modal-folder')" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveFolderForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="folder-edit-id" />
+        <div>
+          <label class="block text-xs font-extrabold uppercase text-slate-500 mb-1">Nombre</label>
+          <input type="text" id="folder-name" required placeholder="Ej. Verbos Irregulares" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-500 mb-1">Icono</label>
+            <input type="text" id="folder-icon" value="📚" maxlength="4" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-center text-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold uppercase text-slate-500 mb-1">Idioma Voz (TTS)</label>
+            <select id="folder-lang" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              <option value="en-US">🇺🇸 Inglés (US)</option>
+              <option value="en-GB">🇬🇧 Inglés (UK)</option>
+              <option value="fr-FR">🇫🇷 Francés</option>
+              <option value="de-DE">🇩🇪 Alemán</option>
+              <option value="it-IT">🇮🇹 Italiano</option>
+              <option value="pt-BR">🇧🇷 Portugués</option>
+              <option value="ja-JP">🇯🇵 Japonés</option>
+            </select>
+          </div>
+        </div>
+        <div id="folder-global-option" class="hidden flex items-center gap-2.5 p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800">
+          <input type="checkbox" id="folder-is-global" class="w-4 h-4 rounded text-indigo-600" />
+          <label for="folder-is-global" class="text-xs font-bold text-indigo-800 dark:text-indigo-200">Carpeta Básica Global (Visible para todos los usuarios)</label>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-folder')" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT WORD -->
+  <div id="modal-word" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full shadow-2xl overflow-hidden animate-pop">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 class="font-extrabold text-lg">Editar Ficha Léxica</h2>
+        <button onclick="closeModal('modal-word')" class="p-2 rounded-xl hover:bg-slate-200/70 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveWordEditForm(event)" class="p-5 space-y-3">
+        <input type="hidden" id="edit-word-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Carpeta</label>
+            <select id="edit-word-folder" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Categoría</label>
+            <select id="edit-word-pos" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+              <option value="noun">Sustantivo (n.)</option>
+              <option value="verb">Verbo (v.)</option>
+              <option value="adj">Adjetivo (adj.)</option>
+              <option value="adv">Adverbio (adv.)</option>
+              <option value="phrasal">Phrasal Verb / Expresión</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Término</label>
+            <input type="text" id="edit-word-term" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Fonética / IPA</label>
+            <input type="text" id="edit-word-ipa" placeholder="/juːˈbɪk.wɪ.təs/" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono-code" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Definición / Traducción</label>
+          <input type="text" id="edit-word-def" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Frase de ejemplo real</label>
+          <input type="text" id="edit-word-example" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Regla Mnemotécnica / Sinónimos</label>
+          <input type="text" id="edit-word-mnemonic" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-word')" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-bold">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold">Actualizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN DE LA NUBE (SUPABASE)
+    // =========================================================================
+    // 👇👇 PEGA AQUÍ TUS DATOS (Supabase → Project Settings → API / API Keys) 👇👇
+    const SUPABASE_URL = 'https://wkxilgkwtxdblyzkdrsf.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Mk_nt4vyzHM69Ilq79NTyA_988EHlZq';
+    // ⚠️ Usa la clave "anon public" (o "publishable", sb_publishable_...). NUNCA la "service_role" / "secret".
+    // 👆👆 ------------------------------------------------------------------ 👆👆
+
+    const SUPABASE_READY = !SUPABASE_URL.includes('TU-PROYECTO') && !SUPABASE_ANON_KEY.startsWith('TU_');
+    const sb = (SUPABASE_READY && window.supabase)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        })
+      : null;
+
+    // Copia local SOLO para no perder cambios hechos sin conexión (la verdad está en la nube)
+    const LOCAL_CACHE_PREFIX = 'vmu_cloudcache_v5_';
+
+    const DAY_MS = 24 * 60 * 60 * 1000;
+
+    const SEED_GLOBAL_FOLDERS = [
+      { id: 'gf_adv', name: 'Básico: Inglés C1', icon: '🎓', lang: 'en-US', isGlobal: true },
+      { id: 'gf_biz', name: 'Básico: Negocios', icon: '💼', lang: 'en-US', isGlobal: true }
+    ];
+
+    const SEED_GLOBAL_WORDS = [
+      { id: 'gw_1', folderId: 'gf_adv', term: 'Ubiquitous', ipa: '/juːˈbɪk.wɪ.təs/', pos: 'adj', definition: 'Ubicuo / Omnipresente', example: 'Coffee shops have become ubiquitous on almost every street corner in the city.', mnemonic: 'Viene del latín ubique (en todas partes).', isGlobal: true },
+      { id: 'gw_2', folderId: 'gf_adv', term: 'Ephemeral', ipa: '/ɪˈfem.ər.əl/', pos: 'adj', definition: 'Efímero / Pasajero', example: 'Cherry blossoms are famous for their ephemeral beauty that lasts only a few days.', mnemonic: 'Sinónimo: fleeting, short-lived.', isGlobal: true },
+      { id: 'gw_3', folderId: 'gf_adv', term: 'Meticulous', ipa: '/məˈtɪk.jə.ləs/', pos: 'adj', definition: 'Meticuloso / Detallista', example: 'The watchmaker was meticulous when assembling the tiny gears by hand.', mnemonic: 'Sinónimo: thorough, precise.', isGlobal: true },
+      { id: 'gw_4', folderId: 'gf_adv', term: 'Resilient', ipa: '/rɪˈzɪl.i.ənt/', pos: 'adj', definition: 'Resiliente / Resistente', example: 'Local farmers proved remarkably resilient after the severe winter storm.', mnemonic: 'Capacidad de recuperarse ante la adversidad.', isGlobal: true },
+      { id: 'gw_5', folderId: 'gf_biz', term: 'Leverage', ipa: '/ˈlev.ər.ɪdʒ/', pos: 'verb', definition: 'Aprovechar al máximo / Apalancar', example: 'We plan to leverage our existing customer base to launch the new service.', mnemonic: 'Usar una palanca (lever) para multiplicar resultados.', isGlobal: true },
+      { id: 'gw_6', folderId: 'gf_biz', term: 'Bottleneck', ipa: '/ˈbɒt.əl.nek/', pos: 'noun', definition: 'Cuello de botella / Obstáculo', example: 'Slow customs inspections created a serious bottleneck in our supply chain.', mnemonic: 'Literalmente: el cuello estrecho de una botella.', isGlobal: true },
+      { id: 'gw_7', folderId: 'gf_biz', term: 'Benchmark', ipa: '/ˈbentʃ.mɑːk/', pos: 'noun', definition: 'Punto de referencia / Estándar', example: 'Their safety protocol has become the international benchmark for the aviation sector.', mnemonic: 'Marca de referencia para medir calidad.', isGlobal: true },
+      { id: 'gw_8', folderId: 'gf_biz', term: 'Scalable', ipa: '/ˈskeɪ.lə.bəl/', pos: 'adj', definition: 'Escalable / Ampliable', example: 'Cloud infrastructure allows startups to build scalable software without buying servers.', mnemonic: 'Que puede crecer de escala sin perder rendimiento.', isGlobal: true }
+    ];
+
+    let appState = {
+      currentUser: null,
+      users: [],
+      globalFolders: [],
+      globalWords: [],
+      privateFolders: [],
+      privateWords: [],
+      srs: {},
+      failed: {},
+      stats: { streak: 0, highScore: 0, totalAnswered: 0, totalCorrect: 0, dailyGoal: 20, history: {} },
+      prefs: { theme: 'light', muted: false, direction: 'TERM_TO_DEF', activeFolderId: 'ALL', activeMode: 'flashcards' },
+      specialFilter: null
+    };
+
+    const DEFAULT_STATS = () => ({ streak: 0, highScore: 0, totalAnswered: 0, totalCorrect: 0, dailyGoal: 20, history: {} });
+    const DEFAULT_PREFS = () => ({ theme: 'light', muted: false, direction: 'TERM_TO_DEF', activeFolderId: 'ALL', activeMode: 'flashcards' });
+
+    // IDs únicos (evita choques entre usuarios que crean cosas en el mismo milisegundo)
+    function newId(prefix) {
+      return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    // ---------- Conversión entre objetos de la app y filas de la base de datos ----------
+    const folderToRow = f => ({ id: f.id, name: f.name, icon: f.icon || '📁', lang: f.lang || 'en-US', is_global: !!f.isGlobal });
+    const rowToFolder = r => ({ id: r.id, name: r.name, icon: r.icon || '📁', lang: r.lang || 'en-US', isGlobal: !!r.is_global });
+    const wordToRow = w => ({ id: w.id, folder_id: w.folderId, term: w.term || '', definition: w.definition || '', ipa: w.ipa || '', pos: w.pos || '', example: w.example || '', mnemonic: w.mnemonic || '' });
+    const rowToWord = r => ({ id: r.id, folderId: r.folder_id, term: r.term, definition: r.definition, ipa: r.ipa || '', pos: r.pos || '', example: r.example || '', mnemonic: r.mnemonic || '', isGlobal: !!r.is_global });
+    const srsToRow = (uid, id, s) => ({ user_id: uid, word_id: id, interval_days: Math.round(s.interval || 0), ease: Number(s.ease) || 2.5, reps: s.reps || 0, due_date: Math.round(s.dueDate || 0), mastered: !!s.mastered });
+    const rowToSrs = r => ({ interval: r.interval_days, ease: Number(r.ease), reps: r.reps, dueDate: Number(r.due_date), mastered: !!r.mastered });
+
+    // Supabase devuelve como máximo 1000 filas por petición: paginamos
+    async function fetchAll(table, build) {
+      const PAGE = 1000; const out = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await build(sb.from(table).select('*')).range(from, from + PAGE - 1);
+        if (error) throw error;
+        out.push(...data);
+        if (data.length < PAGE) return out;
+      }
+    }
+
+    function setSyncState(state) {
+      const el = document.getElementById('sync-dot');
+      if (!el) return;
+      const map = {
+        ok: ['☁️', 'Sincronizado con la nube'],
+        saving: ['🔄', 'Guardando en la nube…'],
+        offline: ['📴', 'Sin conexión: se guardará al volver la red'],
+        error: ['⚠️', 'Error al sincronizar (se reintentará)']
+      };
+      const [icon, title] = map[state] || map.ok;
+      el.textContent = icon; el.title = title;
+    }
+
+    function readLocalCache(uid) {
+      try { return JSON.parse(localStorage.getItem(LOCAL_CACHE_PREFIX + uid) || 'null'); } catch { return null; }
+    }
+
+    // =========================================================================
+    // MOTOR DE SINCRONIZACIÓN
+    // La app sigue trabajando en memoria (appState) igual que antes. Cada vez que
+    // se llama a saveUserPrivateData()/saveGlobalData(), se compara el estado
+    // actual con la última versión confirmada en la nube y solo se envía lo que
+    // ha cambiado (altas, cambios y borrados), con 1,2 s de margen.
+    // =========================================================================
+    const Cloud = {
+      snap: null, timer: null, busy: false, again: false, lastLoad: 0, errorShown: false, changeSeq: 0,
+
+      collect() {
+        const uid = appState.currentUser.id;
+        const m = new Map();
+        const wordIds = new Set();
+        const put = (key, table, row) => m.set(key, { table, row, json: JSON.stringify(row) });
+
+        if (isAdmin()) {
+          appState.globalFolders.forEach(f => put('f:' + f.id, 'folders', folderToRow({ ...f, isGlobal: true })));
+          appState.globalWords.forEach(w => { put('w:' + w.id, 'words', wordToRow(w)); wordIds.add(w.id); });
+        } else {
+          appState.globalWords.forEach(w => wordIds.add(w.id));
+        }
+        appState.privateFolders.forEach(f => put('f:' + f.id, 'folders', folderToRow({ ...f, isGlobal: false })));
+        appState.privateWords.forEach(w => { put('w:' + w.id, 'words', wordToRow(w)); wordIds.add(w.id); });
+
+        Object.entries(appState.srs).forEach(([id, s]) => { if (wordIds.has(id) && s) put('s:' + id, 'user_progress', srsToRow(uid, id, s)); });
+        Object.entries(appState.failed).forEach(([id, n]) => { if (wordIds.has(id) && n > 0) put('x:' + id, 'failed_words', { user_id: uid, word_id: id, fail_count: n }); });
+        put('p', 'profiles', { stats: appState.stats, prefs: appState.prefs });
+        return m;
+      },
+
+      takeSnapshot() {
+        this.snap = new Map([...this.collect()].map(([k, v]) => [k, v.json]));
+      },
+
+      saveLocal(dirty) {
+        if (!appState.currentUser) return;
+        const payload = {
+          dirty, at: Date.now(),
+          privateFolders: appState.privateFolders, privateWords: appState.privateWords,
+          srs: appState.srs, failed: appState.failed, stats: appState.stats, prefs: appState.prefs
+        };
+        if (isAdmin()) { payload.globalFolders = appState.globalFolders; payload.globalWords = appState.globalWords; }
+        if (dirty && this.snap) {
+          // Borrados aún no confirmados en la nube (para no "resucitarlos" si se cierra sin conexión)
+          const cur = this.collect();
+          payload.deleted = [...this.snap.keys()].filter(k => k !== 'p' && !cur.has(k));
+        }
+        try { localStorage.setItem(LOCAL_CACHE_PREFIX + appState.currentUser.id, JSON.stringify(payload)); } catch {}
+      },
+
+      schedule(ms = 1200) {
+        if (!appState.currentUser || !this.snap) return;
+        this.changeSeq++;
+        this.saveLocal(true);
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => { this.timer = null; this.flush(); }, ms);
+      },
+
+      async check(query) {
+        const { error } = await query;
+        if (error) throw error;
+      },
+
+      async upsert(table, rows, onConflict) {
+        for (let i = 0; i < rows.length; i += 500) {
+          await this.check(sb.from(table).upsert(rows.slice(i, i + 500), { onConflict }));
+        }
+      },
+
+      async flush() {
+        if (!sb || !appState.currentUser || !this.snap) return;
+        if (this.busy) { this.again = true; return; }
+        clearTimeout(this.timer); this.timer = null;
+        this.busy = true; this.again = false;
+
+        const cur = this.collect();
+        const up = { folders: [], words: [], user_progress: [], failed_words: [] };
+        const del = { folders: [], words: [], user_progress: [], failed_words: [] };
+        const TABLE = { f: 'folders', w: 'words', s: 'user_progress', x: 'failed_words' };
+        let profile = null;
+        const confirmed = [];
+
+        for (const [k, v] of cur) {
+          if (this.snap.get(k) === v.json) continue;
+          if (k === 'p') profile = v.row; else up[v.table].push(v.row);
+          confirmed.push([k, v.json]);
+        }
+        for (const k of this.snap.keys()) {
+          if (k === 'p' || cur.has(k)) continue;
+          del[TABLE[k[0]]].push(k.slice(2));
+          confirmed.push([k, null]);
+        }
+
+        if (!confirmed.length) {
+          this.busy = false; setSyncState('ok'); this.saveLocal(false);
+          if (this.again) this.schedule(300);
+          return;
+        }
+
+        setSyncState('saving');
+        try {
+          const uid = appState.currentUser.id;
+          await this.upsert('folders', up.folders, 'id');
+          await this.upsert('words', up.words, 'id');
+          await this.upsert('user_progress', up.user_progress, 'user_id,word_id');
+          await this.upsert('failed_words', up.failed_words, 'user_id,word_id');
+          if (del.failed_words.length) await this.check(sb.from('failed_words').delete().eq('user_id', uid).in('word_id', del.failed_words));
+          if (del.user_progress.length) await this.check(sb.from('user_progress').delete().eq('user_id', uid).in('word_id', del.user_progress));
+          if (del.words.length) await this.check(sb.from('words').delete().in('id', del.words));
+          if (del.folders.length) await this.check(sb.from('folders').delete().in('id', del.folders));
+          if (profile) await this.check(sb.from('profiles').update(profile).eq('id', uid));
+
+          confirmed.forEach(([k, json]) => json === null ? this.snap.delete(k) : this.snap.set(k, json));
+          this.errorShown = false;
+          setSyncState('ok');
+          this.saveLocal(this.again);
+        } catch (err) {
+          console.error('[VocabMaster] Error al sincronizar:', err);
+          const offline = !navigator.onLine || /fetch|network/i.test(err?.message || '');
+          setSyncState(offline ? 'offline' : 'error');
+          if (!offline && !this.errorShown) {
+            this.errorShown = true;
+            showToast(err?.code === '42501' ? 'No tienes permiso para ese cambio' : 'No se pudo guardar en la nube, se reintentará', 'error');
+          }
+          clearTimeout(this.timer);
+          this.timer = setTimeout(() => { this.timer = null; this.flush(); }, offline ? 30000 : 15000);
+        } finally {
+          this.busy = false;
+          if (this.again) this.schedule(300);
+        }
+      },
+
+      async load() {
+        const uid = appState.currentUser.id;
+        let { data: prof, error: profErr } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+        if (profErr) throw profErr;
+        if (!prof) {
+          // Autorreparación: si el perfil no existe (cuenta creada antes del SQL), lo creamos
+          const name = (appState.currentUser.email || 'usuario').split('@')[0];
+          const ins = await sb.from('profiles').insert({ id: uid, username: name + '_' + uid.slice(0, 4), display_name: name }).select().single();
+          if (ins.error) throw ins.error;
+          prof = ins.data;
+        }
+
+        const [folders, words, progress, failed] = await Promise.all([
+          fetchAll('folders', q => q.order('created_at').order('id')),
+          fetchAll('words', q => q.order('created_at', { ascending: false }).order('id')),
+          fetchAll('user_progress', q => q.eq('user_id', uid).order('word_id')),
+          fetchAll('failed_words', q => q.eq('user_id', uid).order('word_id'))
+        ]);
+
+        appState.currentUser = {
+          ...appState.currentUser,
+          username: prof.username,
+          displayName: prof.display_name || prof.username,
+          role: prof.role
+        };
+        appState.globalFolders = folders.filter(f => f.is_global).map(rowToFolder);
+        appState.privateFolders = folders.filter(f => !f.is_global).map(rowToFolder);
+        appState.globalWords = words.filter(w => w.is_global).map(rowToWord);
+        appState.privateWords = words.filter(w => !w.is_global).map(rowToWord);
+        appState.srs = {};
+        progress.forEach(r => { appState.srs[r.word_id] = rowToSrs(r); });
+        appState.failed = {};
+        failed.forEach(r => { appState.failed[r.word_id] = r.fail_count; });
+        appState.stats = Object.assign(DEFAULT_STATS(), prof.stats || {});
+        appState.prefs = Object.assign(DEFAULT_PREFS(), prof.prefs || {});
+
+        if (prof.role === 'admin') {
+          const { data: people } = await sb.from('profiles').select('id, username, display_name, role, stats, created_at').order('created_at');
+          appState.users = (people || []).map(p => ({
+            id: p.id, username: p.username, displayName: p.display_name || p.username, role: p.role,
+            answered: p.stats?.totalAnswered || 0
+          }));
+        } else {
+          appState.users = [];
+        }
+
+        this.takeSnapshot();
+        this.lastLoad = Date.now();
+
+        // ¿Quedaron cambios sin subir en ESTE dispositivo (p. ej. sin conexión)? Se mezclan encima.
+        const cache = readLocalCache(uid);
+        if (cache && cache.dirty) {
+          const mergeById = (cloudArr, localArr) => {
+            const map = new Map(cloudArr.map(x => [x.id, x]));
+            (localArr || []).forEach(x => map.set(x.id, x));
+            return [...map.values()];
+          };
+          appState.privateFolders = mergeById(appState.privateFolders, cache.privateFolders);
+          appState.privateWords = mergeById(appState.privateWords, cache.privateWords);
+          if (isAdmin() && cache.globalFolders) {
+            appState.globalFolders = mergeById(appState.globalFolders, cache.globalFolders);
+            appState.globalWords = mergeById(appState.globalWords, cache.globalWords);
+          }
+          Object.assign(appState.srs, cache.srs || {});
+          Object.assign(appState.failed, cache.failed || {});
+          (cache.deleted || []).forEach(k => {
+            const id = k.slice(2);
+            if (k[0] === 'f') {
+              ['privateFolders', 'globalFolders'].forEach(a => { appState[a] = appState[a].filter(f => f.id !== id); });
+              ['privateWords', 'globalWords'].forEach(a => { appState[a] = appState[a].filter(w => w.folderId !== id); });
+            }
+            if (k[0] === 'w') ['privateWords', 'globalWords'].forEach(a => { appState[a] = appState[a].filter(w => w.id !== id); });
+            if (k[0] === 's') delete appState.srs[id];
+            if (k[0] === 'x') delete appState.failed[id];
+          });
+          if (cache.stats) appState.stats = Object.assign(DEFAULT_STATS(), cache.stats);
+          if (cache.prefs) appState.prefs = Object.assign(DEFAULT_PREFS(), cache.prefs);
+          this.schedule(500);
+        } else {
+          this.saveLocal(false);
+        }
+        setSyncState('ok');
+      },
+
+      // Al volver a la app (p. ej. tras usarla en otro dispositivo) se recargan los datos de la nube
+      async refresh() {
+        if (this.busy || this.timer || !appState.currentUser) return;
+        const seq = this.changeSeq;
+        const backup = {
+          currentUser: appState.currentUser, users: appState.users,
+          globalFolders: appState.globalFolders, globalWords: appState.globalWords,
+          privateFolders: appState.privateFolders, privateWords: appState.privateWords,
+          srs: appState.srs, failed: appState.failed, stats: appState.stats, prefs: appState.prefs
+        };
+        const oldSnap = this.snap;
+        try {
+          await this.load();
+          if (seq !== this.changeSeq) { // hubo cambios mientras cargaba: no pisarlos
+            Object.assign(appState, backup); this.snap = oldSnap; this.schedule(300); return;
+          }
+          // Mantener la carpeta y el modo activos de este dispositivo
+          appState.prefs.activeFolderId = backup.prefs.activeFolderId;
+          appState.prefs.activeMode = backup.prefs.activeMode;
+          if (appState.prefs.activeFolderId !== 'ALL' && !getAllFolders().some(f => f.id === appState.prefs.activeFolderId)) {
+            appState.prefs.activeFolderId = 'ALL';
+          }
+          applyTheme(); applyMuteUI(); renderFolderBar(); updateHeaderUI();
+          if (appState.prefs.activeMode === 'library') renderLibraryMode();
+        } catch (err) {
+          console.warn('[VocabMaster] No se pudo refrescar:', err);
+          Object.assign(appState, backup); this.snap = oldSnap;
+        }
+      }
+    };
+
+    window.addEventListener('online', () => Cloud.flush());
+    window.addEventListener('offline', () => setSyncState('offline'));
+    window.addEventListener('pagehide', () => Cloud.flush());
+    document.addEventListener('visibilitychange', () => {
+      if (!appState.currentUser || !Cloud.snap) return;
+      if (document.visibilityState === 'hidden') Cloud.flush();
+      else if (Date.now() - Cloud.lastLoad > 60000) Cloud.refresh();
+    });
+
+    // =========================================================================
+    // AUTENTICACIÓN (Supabase Auth: contraseñas cifradas en el servidor)
+    // =========================================================================
+    let authMode = 'login';
+    let entering = false;
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const on = 'py-2 rounded-xl bg-white dark:bg-slate-700 shadow-sm';
+      const off = 'py-2 rounded-xl text-slate-500';
+      document.getElementById('auth-tab-login').className = mode === 'login' ? on : off;
+      document.getElementById('auth-tab-signup').className = mode === 'signup' ? on : off;
+      document.getElementById('signup-name-wrap').classList.toggle('hidden', mode !== 'signup');
+      document.getElementById('signup-name').required = mode === 'signup';
+      document.getElementById('login-pass').setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
+      document.getElementById('auth-submit').textContent = mode === 'signup' ? 'Crear cuenta' : 'Iniciar Sesión';
+      document.getElementById('auth-forgot').classList.toggle('hidden', mode === 'signup');
+      authMessage('');
+    }
+
+    function authMessage(text, type = 'error') {
+      const err = document.getElementById('login-error');
+      const info = document.getElementById('login-info');
+      err.classList.add('hidden'); info.classList.add('hidden');
+      if (!text) return;
+      const el = type === 'error' ? err : info;
+      el.textContent = text;
+      el.classList.remove('hidden');
+    }
+
+    function showAuthLoading(on) {
+      document.getElementById('auth-loading').classList.toggle('hidden', !on);
+      document.getElementById('auth-form').classList.toggle('hidden', on);
+    }
+
+    function translateAuthError(err) {
+      const m = (err && err.message) || '';
+      if (/Invalid login credentials/i.test(m)) return 'Email o contraseña incorrectos.';
+      if (/Email not confirmed/i.test(m)) return 'Confirma tu email antes de entrar (mira también en spam).';
+      if (/already registered|already been registered/i.test(m)) return 'Ese email ya tiene cuenta. Usa "Entrar".';
+      if (/Password should be|at least/i.test(m)) return 'La contraseña debe tener al menos 8 caracteres.';
+      if (/rate limit|too many/i.test(m)) return 'Demasiados intentos seguidos. Espera unos minutos.';
+      if (/Signups not allowed|signup.*disabled/i.test(m)) return 'El registro está cerrado. Pide acceso al administrador.';
+      if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sin conexión con el servidor.';
+      return m || 'Error inesperado.';
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      if (!sb) { authMessage('⚙️ Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY en el código.'); return; }
+      const email = document.getElementById('login-user').value.trim().toLowerCase();
+      const password = document.getElementById('login-pass').value;
+      const btn = document.getElementById('auth-submit');
+      btn.disabled = true;
+      authMessage('');
+      try {
+        if (authMode === 'signup') {
+          const displayName = document.getElementById('signup-name').value.trim();
+          if (displayName.length < 2) throw new Error('Escribe tu nombre (mínimo 2 letras).');
+          const { data, error } = await sb.auth.signUp({
+            email, password,
+            options: { data: { username: displayName, display_name: displayName }, emailRedirectTo: location.origin + location.pathname }
+          });
+          if (error) throw error;
+          if (!data.session) {
+            setAuthMode('login');
+            document.getElementById('login-user').value = email;
+            authMessage('✉️ Cuenta creada. Revisa tu email (y spam) para confirmarla y después entra.', 'info');
+            return;
+          }
+          await enterApp(data.session.user);
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          await enterApp(data.user);
+        }
+      } catch (err) {
+        authMessage(translateAuthError(err));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleForgotPassword() {
+      if (!sb) { authMessage('⚙️ Falta configurar Supabase en el código.'); return; }
+      const email = document.getElementById('login-user').value.trim().toLowerCase();
+      if (!email) { authMessage('Escribe tu email arriba y vuelve a pulsar.'); return; }
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+      if (error) authMessage(translateAuthError(error));
+      else authMessage('✉️ Te hemos enviado un enlace para cambiar la contraseña.', 'info');
+    }
+
+    async function enterApp(user) {
+      if (entering) return;
+      entering = true;
+      showAuthLoading(true);
+      try {
+        appState.currentUser = { id: user.id, email: user.email, username: user.email, displayName: user.email, role: 'guest' };
+        await Cloud.load();
+        await maybeMigrateLocalData();
+        loginSuccess(appState.currentUser);
+      } catch (err) {
+        console.error('[VocabMaster] Error al cargar datos:', err);
+        appState.currentUser = null;
+        Cloud.snap = null;
+        showAuthLoading(false);
+        authMessage('No se pudieron cargar tus datos: ' + translateAuthError(err));
+      } finally {
+        entering = false;
+      }
+    }
+
+    async function bootstrapData() {
+      lucide.createIcons();
+      if (!sb) {
+        authMessage('⚙️ Falta configurar SUPABASE_URL y SUPABASE_ANON_KEY (busca "PEGA AQUÍ" en el código).');
+        return;
+      }
+      sb.auth.onAuthStateChange((event) => {
+        // No se llama a Supabase dentro del callback directamente (recomendación oficial)
+        setTimeout(async () => {
+          if (event === 'PASSWORD_RECOVERY') {
+            const np = prompt('Escribe tu nueva contraseña (mínimo 8 caracteres):');
+            if (np) {
+              const { error } = await sb.auth.updateUser({ password: np });
+              alert(error ? translateAuthError(error) : '✅ Contraseña cambiada.');
+            }
+          }
+          if (event === 'SIGNED_OUT' && appState.currentUser) location.reload();
+        }, 0);
+      });
+      showAuthLoading(true);
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        if (session) await enterApp(session.user);
+        else showAuthLoading(false);
+      } catch (err) {
+        showAuthLoading(false);
+        authMessage(translateAuthError(err));
+      }
+    }
+
+    async function logoutUser() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      try { await Cloud.flush(); } catch {}
+      if (appState.currentUser) {
+        const cache = readLocalCache(appState.currentUser.id);
+        if (cache && cache.dirty && !confirm('⚠️ Hay cambios que aún no se han subido a la nube (¿sin conexión?).\nSi sales ahora se quedarán en este dispositivo hasta que vuelvas a entrar aquí.\n¿Salir igualmente?')) return;
+        if (!cache || !cache.dirty) { try { localStorage.removeItem(LOCAL_CACHE_PREFIX + appState.currentUser.id); } catch {} }
+      }
+      appState.currentUser = null;
+      if (sb) await sb.auth.signOut();
+      location.reload();
+    }
+
+    function loginSuccess(user) {
+      appState.currentUser = user;
+      showAuthLoading(false);
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      const roleLabel = `${user.displayName} (${user.role === 'admin' ? '👑 Admin' : '👤 Invitado'})`;
+      document.getElementById('header-user-role').textContent = roleLabel;
+      const drawerInfo = document.getElementById('drawer-user-info');
+      if (drawerInfo) drawerInfo.textContent = roleLabel;
+      applyTheme();
+      applyMuteUI();
+      renderFolderBar();
+      updateHeaderUI();
+      renderCurrentMode();
+    }
+
+    // Importación única de lo que hubiera en el localStorage de la versión anterior
+    async function maybeMigrateLocalData() {
+      const uid = appState.currentUser.id;
+      const doneKey = 'vmu_migrated_v5_' + uid;
+      const seedKey = 'vmu_globalseed_v5_' + uid;
+      const parse = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
+      let changed = false;
+
+      // 1) Admin con la nube sin carpetas globales: ofrecer subirlas (una sola vez por dispositivo)
+      if (isAdmin() && appState.globalFolders.length === 0 && !localStorage.getItem(seedKey)) {
+        localStorage.setItem(seedKey, '1');
+        const oldGF = parse('vmu_global_folders_v4') || parse('vmu_global_folders_v3');
+        const oldGW = parse('vmu_global_words_v4') || parse('vmu_global_words_v3') || [];
+        const fromBrowser = Array.isArray(oldGF) && oldGF.length > 0;
+        const gf = fromBrowser ? oldGF : SEED_GLOBAL_FOLDERS;
+        const gw = fromBrowser ? oldGW : SEED_GLOBAL_WORDS;
+        if (confirm(`👑 Primera vez como admin.\n¿Subir a la nube ${gf.length} carpetas globales y ${gw.length} palabras ${fromBrowser ? 'guardadas en este navegador' : 'de ejemplo'}?`)) {
+          appState.globalFolders = gf.map(f => ({ ...f, isGlobal: true }));
+          appState.globalWords = gw.map(w => ({ ...w, isGlobal: true }));
+          changed = true;
+        }
+      }
+
+      // 2) Progreso/carpetas privadas de la versión antigua en este navegador
+      const legacy = {};
+      Object.keys(localStorage).forEach(k => {
+        const m = k.match(/^vmu_userdata_v([34])_(.+)$/);
+        if (m && (!legacy[m[2]] || m[1] === '4')) legacy[m[2]] = k;
+      });
+      const names = Object.keys(legacy);
+      const cloudEmpty = appState.privateFolders.length === 0 && appState.privateWords.length === 0 && Object.keys(appState.srs).length === 0;
+      if (names.length && cloudEmpty && !localStorage.getItem(doneKey)) {
+        const answer = prompt(
+          `En este navegador hay progreso de la versión anterior de: ${names.join(', ')}.\n` +
+          `Escribe cuál es TU perfil para subirlo a tu cuenta (o deja vacío para omitir):`,
+          names.length === 1 ? names[0] : ''
+        );
+        const chosen = names.find(n => n.toLowerCase() === (answer || '').trim().toLowerCase());
+        if (chosen) {
+          const d = parse(legacy[chosen]) || {};
+          appState.privateFolders = (d.privateFolders || []).map(f => ({ ...f, isGlobal: false }));
+          appState.privateWords = (d.privateWords || []).map(w => ({ ...w, isGlobal: false }));
+          appState.srs = d.srs || {};
+          appState.failed = d.failed || {};
+          appState.stats = Object.assign(DEFAULT_STATS(), d.stats || {});
+          appState.prefs = Object.assign(DEFAULT_PREFS(), d.prefs || {});
+          changed = true;
+        }
+      }
+
+      localStorage.setItem(doneKey, '1');
+      if (changed) {
+        Cloud.schedule(100);
+        showToast('☁️ Subiendo tus datos antiguos a la nube…', 'info');
+      }
+    }
+
+    function copyInviteLink() {
+      const link = location.origin + location.pathname;
+      const done = () => showToast('🔗 Enlace copiado: envíaselo a tus amigos', 'success');
+      if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => prompt('Copia este enlace:', link));
+      else prompt('Copia este enlace:', link);
+    }
+
+    // Antes guardaban en localStorage; ahora programan la sincronización con la nube
+    function saveUserPrivateData() {
+      if (appState.currentUser) Cloud.schedule();
+    }
+
+    function saveGlobalData() {
+      if (isAdmin()) Cloud.schedule();
+    }
+
+    function isAdmin() {
+      return appState.currentUser && appState.currentUser.role === 'admin';
+    }
+
+    function getAllFolders() {
+      return [...appState.globalFolders, ...appState.privateFolders];
+    }
+
+    function getAllWords() {
+      return [...appState.globalWords, ...appState.privateWords].map(w => {
+        const srs = appState.srs[w.id] || { interval: 0, ease: 2.5, reps: 0, dueDate: 0, mastered: false };
+        return { ...w, srs, mastered: !!srs.mastered };
+      });
+    }
+
+    function getFolderById(id) {
+      return getAllFolders().find(f => f.id === id) || { id: 'unknown', name: 'General', icon: '📁', lang: 'en-US', isGlobal: false };
+    }
+
+    // =========================================================================
+    // 2. AUDIO / MUTE & SM-2 ENGINE
+    // =========================================================================
+    function applyMuteUI() {
+      const btn = document.getElementById('btn-mute');
+      const icon = document.getElementById('mute-icon');
+      const label = document.getElementById('mute-label');
+      if (!btn || !icon) return;
+
+      if (appState.prefs.muted) {
+        btn.className = 'flex items-center gap-1 p-2 sm:px-2.5 sm:py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-300 text-xs font-bold border border-rose-200 dark:border-rose-800 transition active:scale-95';
+        icon.setAttribute('data-lucide', 'volume-x');
+        if (label) label.textContent = 'Muteado';
+      } else {
+        btn.className = 'flex items-center gap-1 p-2 sm:px-2.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold border border-slate-200 dark:border-slate-700 transition active:scale-95';
+        icon.setAttribute('data-lucide', 'volume-2');
+        if (label) label.textContent = 'Sonido';
+      }
+      lucide.createIcons();
+    }
+
+    function toggleMute() {
+      appState.prefs.muted = !appState.prefs.muted;
+      if (appState.prefs.muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      saveUserPrivateData();
+      applyMuteUI();
+      showToast(appState.prefs.muted ? '🔇 Voz automática silenciada' : '🔊 Audio activado', 'info');
+    }
+
+    function speakText(text, lang = 'en-US', rate = 1.0, forceManual = false) {
+      if (appState.prefs.muted && !forceManual) return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang;
+      u.rate = rate;
+      window.speechSynthesis.speak(u);
+    }
+
+    function getDueWords() {
+      const now = Date.now();
+      return getAllWords().filter(w => (w.srs?.dueDate || 0) <= now);
+    }
+
+    function reviewWordSM2(wordId, quality) {
+      const prev = appState.srs[wordId] || { interval: 0, ease: 2.5, reps: 0, dueDate: 0, mastered: false };
+      let { interval, ease, reps } = prev;
+      let mastered = prev.mastered;
+
+      if (quality === 0) {
+        reps = 0; interval = 0; mastered = false;
+        recordAnswer(wordId, false);
+      } else {
+        if (reps === 0) interval = 1;
+        else if (reps === 1) interval = 3;
+        else interval = Math.round(interval * ease);
+
+        if (quality === 1) interval = Math.max(1, Math.round(interval * 0.7));
+        if (quality === 3) interval = Math.round(interval * 1.4) + 1;
+
+        ease = Math.max(1.3, ease + (0.1 - (3 - quality) * (0.08 + (3 - quality) * 0.02)));
+        reps += 1;
+        if (interval >= 4 || quality === 3) mastered = true;
+        recordAnswer(wordId, true, quality === 3 ? 15 : 10);
+      }
+
+      appState.srs[wordId] = { interval, ease: Number(ease.toFixed(2)), reps, dueDate: Date.now() + interval * DAY_MS, mastered };
+      saveUserPrivateData();
+      updateHeaderUI();
+    }
+
+    function getTodayKey() { return new Date().toISOString().slice(0, 10); }
+
+    function recordAnswer(wordId, isCorrect, pts = 10) {
+      appState.stats.totalAnswered = (appState.stats.totalAnswered || 0) + 1;
+      const today = getTodayKey();
+      appState.stats.history[today] = (appState.stats.history[today] || 0) + 1;
+
+      if (isCorrect) {
+        appState.stats.totalCorrect = (appState.stats.totalCorrect || 0) + 1;
+        appState.stats.streak = (appState.stats.streak || 0) + 1;
+        const score = appState.stats.streak * pts;
+        if (score > (appState.stats.highScore || 0)) appState.stats.highScore = score;
+
+        if (appState.specialFilter === 'FAILED' && appState.failed[wordId]) {
+          delete appState.failed[wordId];
+          showToast('¡Acertada! Sacada de ⚠️ Falladas', 'success');
+          if (Object.keys(appState.failed).length === 0) appState.specialFilter = null;
+        }
+      } else {
+        appState.stats.streak = 0;
+        appState.failed[wordId] = (appState.failed[wordId] || 0) + 1;
+      }
+
+      saveUserPrivateData();
+      updateHeaderUI();
+    }
+
+    function getActiveDeck() {
+      const all = getAllWords();
+      if (appState.specialFilter === 'FAILED') {
+        const fSet = new Set(Object.keys(appState.failed));
+        return all.filter(w => fSet.has(w.id));
+      }
+      if (appState.specialFilter === 'DUE') return getDueWords();
+      if (appState.prefs.activeFolderId !== 'ALL') return all.filter(w => w.folderId === appState.prefs.activeFolderId);
+      return all;
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-900 dark:bg-slate-800 border border-slate-700';
+      el.className = `${bg} text-white px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-bold animate-pop pointer-events-auto`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2400);
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // =========================================================================
+    // 3. HEADER, FOLDERS & MOBILE DRAWER
+    // =========================================================================
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (appState.prefs.theme === 'dark') {
+        html.classList.add('dark');
+        icon.setAttribute('data-lucide', 'sun');
+      } else {
+        html.classList.remove('dark');
+        icon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+    }
+
+    function toggleTheme() {
+      appState.prefs.theme = appState.prefs.theme === 'dark' ? 'light' : 'dark';
+      saveUserPrivateData();
+      applyTheme();
+    }
+
+    function toggleDirection() {
+      appState.prefs.direction = appState.prefs.direction === 'TERM_TO_DEF' ? 'DEF_TO_TERM' : 'TERM_TO_DEF';
+      saveUserPrivateData();
+      updateHeaderUI();
+      renderCurrentMode();
+    }
+
+    function filterDueToday() {
+      const due = getDueWords();
+      if (due.length === 0) {
+        showToast('🎉 ¡Estás al día! No hay repasos pendientes hoy.', 'success');
+        return;
+      }
+      appState.specialFilter = 'DUE';
+      if (['library', 'reader'].includes(appState.prefs.activeMode)) appState.prefs.activeMode = 'flashcards';
+      updateHeaderUI();
+      renderFolderBar();
+      renderCurrentMode();
+    }
+
+    function clearSpecialFilter() {
+      appState.specialFilter = null;
+      updateHeaderUI();
+      renderFolderBar();
+      renderCurrentMode();
+    }
+
+    function selectFolder(folderId) {
+      appState.specialFilter = null;
+      appState.prefs.activeFolderId = folderId;
+      saveUserPrivateData();
+      updateHeaderUI();
+      renderFolderBar();
+      renderCurrentMode();
+    }
+
+    function updateHeaderUI() {
+      const failedCount = Object.keys(appState.failed).length;
+      const dueCount = getDueWords().length;
+      document.getElementById('failed-badge').textContent = failedCount;
+      document.getElementById('due-badge').textContent = dueCount;
+
+      const banner = document.getElementById('special-banner');
+      const bannerTxt = document.getElementById('special-banner-text');
+      if (appState.specialFilter === 'FAILED' && failedCount > 0) {
+        banner.classList.remove('hidden');
+        bannerTxt.textContent = `⚠️ ENTRENAMIENTO FALLADAS (${failedCount} pendientes)`;
+      } else if (appState.specialFilter === 'DUE' && dueCount > 0) {
+        banner.classList.remove('hidden');
+        bannerTxt.textContent = `🧠 REPASO INTELIGENTE HOY (${dueCount} palabras)`;
+      } else {
+        appState.specialFilter = null;
+        banner.classList.add('hidden');
+      }
+
+      const deck = getActiveDeck();
+      const mastered = deck.filter(w => w.mastered).length;
+      const pct = deck.length > 0 ? Math.round((mastered / deck.length) * 100) : 0;
+
+      let name = '🌐 Todas';
+      if (appState.specialFilter === 'FAILED') name = '⚠️ Falladas';
+      else if (appState.specialFilter === 'DUE') name = '🧠 Repaso Hoy';
+      else if (appState.prefs.activeFolderId !== 'ALL') {
+        const f = getFolderById(appState.prefs.activeFolderId);
+        name = `${f.icon} ${f.name}`;
+      }
+
+      document.getElementById('header-deck-name').textContent = name;
+      document.getElementById('header-mastery-pct').textContent = `${pct}% (${mastered}/${deck.length})`;
+      document.getElementById('header-mastery-bar').style.width = `${pct}%`;
+
+      document.getElementById('mobile-deck-name').textContent = name;
+      document.getElementById('mobile-mastery-pct').textContent = `${pct}%`;
+      document.getElementById('mobile-mastery-bar').style.width = `${pct}%`;
+
+      const todayCount = appState.stats.history[getTodayKey()] || 0;
+      document.getElementById('stat-daily').textContent = `${todayCount}/${appState.stats.dailyGoal || 20}`;
+      document.getElementById('stat-streak').textContent = appState.stats.streak || 0;
+      document.getElementById('dir-label').textContent = appState.prefs.direction === 'TERM_TO_DEF' ? '🇬🇧→🇪🇸' : '🇪🇸→🇬🇧';
+    }
+
+    function renderFolderBar() {
+      const bar = document.getElementById('folder-bar');
+      const activeId = appState.specialFilter ? '' : appState.prefs.activeFolderId;
+      const allWords = getAllWords();
+
+      let html = `
+        <button onclick="selectFolder('ALL')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition shrink-0 active:scale-95 ${activeId === 'ALL' ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 shadow-sm' : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700'}">
+          <span>🌐 Todas</span>
+          <span class="px-1.5 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-700 text-[10px]">${allWords.length}</span>
+        </button>
+      `;
+
+      getAllFolders().forEach(f => {
+        const count = allWords.filter(w => w.folderId === f.id).length;
+        const sel = activeId === f.id;
+        html += `
+          <button onclick="selectFolder('${f.id}')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition shrink-0 active:scale-95 ${sel ? 'ring-2 ring-indigo-500 bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border-indigo-300' : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700'}">
+            <span>${escapeHTML(f.icon)}</span>
+            <span>${escapeHTML(f.name)}</span>
+            ${f.isGlobal ? '<span class="text-[9px] px-1 rounded bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300">Básico</span>' : ''}
+            <span class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-[10px]">${count}</span>
+          </button>
+        `;
+      });
+
+      html += `
+        <button onclick="openFolderModal()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold border border-dashed border-indigo-400 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 shrink-0 active:scale-95">
+          + Carpeta
+        </button>
+      `;
+      bar.innerHTML = html;
+    }
+
+    function openMobileGamesDrawer() {
+      document.getElementById('mobile-drawer').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeMobileGamesDrawer() {
+      document.getElementById('mobile-drawer').classList.add('hidden');
+    }
+    function selectDrawerMode(mode) {
+      closeMobileGamesDrawer();
+      switchMode(mode);
+    }
+
+    // =========================================================================
+    // 4. MODALS: FAILED, ANALYTICS, FOLDER & WORD CRUD
+    // =========================================================================
+    function openFailedModal() {
+      const container = document.getElementById('failed-list-container');
+      const ids = Object.keys(appState.failed);
+      const allWords = getAllWords();
+      const btn = document.getElementById('btn-practice-failed');
+
+      if (ids.length === 0) {
+        container.innerHTML = `<div class="text-center py-10"><div class="text-4xl mb-2">🎉</div><p class="font-extrabold">¡Cero palabras falladas!</p><p class="text-xs text-slate-400 mt-1">Sigue así, tu precisión es impecable.</p></div>`;
+        btn.disabled = true;
+        btn.classList.add('opacity-50');
+      } else {
+        btn.disabled = false;
+        btn.classList.remove('opacity-50');
+        container.innerHTML = ids.map(id => {
+          const w = allWords.find(item => item.id === id);
+          if (!w) return '';
+          const f = getFolderById(w.folderId);
+          return `
+            <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+              <div>
+                <div class="font-extrabold text-sm">${escapeHTML(w.term)} <span class="text-xs text-rose-600 font-bold ml-1">(${appState.failed[id]}x)</span></div>
+                <div class="text-xs text-slate-500 mt-0.5">${escapeHTML(w.definition)}</div>
+              </div>
+              <button onclick="speakText('${escapeHTML(w.term).replace(/'/g, "\\'")}', '${f.lang}', 1.0, true)" class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 active:scale-95"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('modal-failed').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function clearAllFailed() {
+      appState.failed = {};
+      if (appState.specialFilter === 'FAILED') appState.specialFilter = null;
+      saveUserPrivateData();
+      updateHeaderUI();
+      openFailedModal();
+    }
+
+    function startTrainingMode() {
+      if (Object.keys(appState.failed).length === 0) return;
+      appState.specialFilter = 'FAILED';
+      closeModal('modal-failed');
+      if (['library', 'reader'].includes(appState.prefs.activeMode)) appState.prefs.activeMode = 'flashcards';
+      updateHeaderUI();
+      renderFolderBar();
+      renderCurrentMode();
+    }
+
+    function openAnalyticsModal() {
+      const all = getAllWords();
+      const mastered = all.filter(w => w.mastered).length;
+      const due = getDueWords().length;
+      const acc = appState.stats.totalAnswered > 0 ? Math.round((appState.stats.totalCorrect / appState.stats.totalAnswered) * 100) : 0;
+
+      let heatmapCells = '';
+      for (let i = 27; i >= 0; i--) {
+        const d = new Date(Date.now() - i * DAY_MS).toISOString().slice(0, 10);
+        const count = appState.stats.history[d] || 0;
+        let color = 'bg-slate-200 dark:bg-slate-800';
+        if (count >= 20) color = 'bg-emerald-500';
+        else if (count >= 10) color = 'bg-emerald-400';
+        else if (count >= 1) color = 'bg-emerald-300 dark:bg-emerald-800';
+        heatmapCells += `<div class="w-6 h-6 rounded-lg ${color}" title="${d}: ${count} repasos"></div>`;
+      }
+
+      document.getElementById('analytics-content').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="p-4 rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900">
+            <div class="text-[11px] font-extrabold text-indigo-600 uppercase">Precisión</div>
+            <div class="text-2xl font-extrabold mt-1">${acc}%</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-100 dark:border-emerald-900">
+            <div class="text-[11px] font-extrabold text-emerald-600 uppercase">Dominadas</div>
+            <div class="text-2xl font-extrabold mt-1">${mastered}/${all.length}</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-100 dark:border-amber-900">
+            <div class="text-[11px] font-extrabold text-amber-600 uppercase">Repaso Hoy</div>
+            <div class="text-2xl font-extrabold mt-1">${due}</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-violet-50 dark:bg-violet-950/50 border border-violet-100 dark:border-violet-900">
+            <div class="text-[11px] font-extrabold text-violet-600 uppercase">Récord</div>
+            <div class="text-2xl font-extrabold mt-1">${appState.stats.highScore}</div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Actividad (Últimos 28 días)</span>
+            <span class="text-xs font-bold text-slate-400">Meta: ${appState.stats.dailyGoal}/día</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${heatmapCells}</div>
+        </div>
+      `;
+      document.getElementById('modal-analytics').classList.remove('hidden');
+    }
+
+    function openFolderModal(folderId = null) {
+      const globalWrap = document.getElementById('folder-global-option');
+      if (isAdmin()) globalWrap.classList.remove('hidden');
+      else globalWrap.classList.add('hidden');
+
+      if (folderId) {
+        const f = getFolderById(folderId);
+        document.getElementById('folder-modal-title').textContent = 'Editar Carpeta';
+        document.getElementById('folder-edit-id').value = f.id;
+        document.getElementById('folder-name').value = f.name;
+        document.getElementById('folder-icon').value = f.icon;
+        document.getElementById('folder-lang').value = f.lang;
+        document.getElementById('folder-is-global').checked = !!f.isGlobal;
+      } else {
+        document.getElementById('folder-modal-title').textContent = 'Nueva Carpeta';
+        document.getElementById('folder-edit-id').value = '';
+        document.getElementById('folder-name').value = '';
+        document.getElementById('folder-icon').value = '📚';
+        document.getElementById('folder-lang').value = 'en-US';
+        document.getElementById('folder-is-global').checked = false;
+      }
+      document.getElementById('modal-folder').classList.remove('hidden');
+    }
+
+    function saveFolderForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('folder-edit-id').value;
+      const name = document.getElementById('folder-name').value.trim();
+      const icon = document.getElementById('folder-icon').value.trim() || '📁';
+      const lang = document.getElementById('folder-lang').value;
+      const makeGlobal = isAdmin() && document.getElementById('folder-is-global').checked;
+
+      if (id) {
+        const gIdx = appState.globalFolders.findIndex(f => f.id === id);
+        if (gIdx !== -1 && isAdmin()) {
+          appState.globalFolders[gIdx] = { ...appState.globalFolders[gIdx], name, icon, lang };
+          saveGlobalData();
+        } else {
+          const pIdx = appState.privateFolders.findIndex(f => f.id === id);
+          if (pIdx !== -1) {
+            appState.privateFolders[pIdx] = { ...appState.privateFolders[pIdx], name, icon, lang };
+            saveUserPrivateData();
+          }
+        }
+      } else {
+        const newFolder = { id: newId(makeGlobal ? 'gf_' : 'pf_'), name, icon, lang, isGlobal: makeGlobal };
+        if (makeGlobal) { appState.globalFolders.push(newFolder); saveGlobalData(); }
+        else { appState.privateFolders.push(newFolder); saveUserPrivateData(); }
+        appState.prefs.activeFolderId = newFolder.id;
+      }
+
+      closeModal('modal-folder');
+      renderFolderBar();
+      updateHeaderUI();
+      renderCurrentMode();
+      showToast('Carpeta guardada', 'success');
+    }
+
+    function deleteFolder(folderId) {
+      const f = getFolderById(folderId);
+      if (f.isGlobal && !isAdmin()) return;
+      if (!confirm(`¿Eliminar la carpeta "${f.name}" y todas sus palabras?`)) return;
+
+      if (f.isGlobal) {
+        appState.globalFolders = appState.globalFolders.filter(x => x.id !== folderId);
+        appState.globalWords = appState.globalWords.filter(w => w.folderId !== folderId);
+        saveGlobalData();
+      } else {
+        appState.privateFolders = appState.privateFolders.filter(x => x.id !== folderId);
+        appState.privateWords = appState.privateWords.filter(w => w.folderId !== folderId);
+        saveUserPrivateData();
+      }
+      if (appState.prefs.activeFolderId === folderId) appState.prefs.activeFolderId = 'ALL';
+      renderFolderBar(); updateHeaderUI(); renderLibraryMode();
+      showToast('Carpeta eliminada', 'info');
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // =========================================================================
+    // 5. NAVIGATION & WORKSPACE ROUTER
+    // =========================================================================
+    let activeCleanup = null;
+
+    function switchMode(mode) {
+      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+      appState.prefs.activeMode = mode;
+      saveUserPrivateData();
+      renderCurrentMode();
+    }
+
+    function renderCurrentMode() {
+      if (activeCleanup) { activeCleanup(); activeCleanup = null; }
+      const mode = appState.prefs.activeMode;
+
+      // Actualizar pestañas de escritorio
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        const cur = btn.dataset.mode === mode;
+        btn.className = cur
+          ? 'mode-tab flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+          : 'mode-tab flex items-center gap-1.5 px-3.5 py-2 rounded-xl font-bold text-xs sm:text-sm whitespace-nowrap bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-100';
+      });
+
+      // Actualizar barra inferior móvil
+      const gameModes = ['typing', 'match', 'scramble', 'speaking', 'gravity', 'reader'];
+      document.querySelectorAll('.mob-tab').forEach(btn => {
+        const target = btn.dataset.mobMode;
+        const isActive = (target === mode) || (target === 'games' && gameModes.includes(mode));
+        btn.className = isActive
+          ? 'mob-tab flex flex-col items-center justify-center gap-1 text-[10px] font-extrabold text-indigo-600 dark:text-indigo-400 transition'
+          : 'mob-tab flex flex-col items-center justify-center gap-1 text-[10px] font-bold text-slate-400 dark:text-slate-500 transition';
+      });
+
+      if (mode === 'library') { renderLibraryMode(); lucide.createIcons(); return; }
+      if (mode === 'reader') { renderReaderMode(); lucide.createIcons(); return; }
+
+      const deck = getActiveDeck();
+      if (deck.length === 0) {
+        document.getElementById('workspace').innerHTML = `
+          <div class="max-w-md mx-auto my-8 sm:my-14 p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center shadow-sm">
+            <div class="text-5xl mb-3">📭</div>
+            <h3 class="text-lg font-extrabold mb-1">No hay palabras aquí</h3>
+            <p class="text-xs text-slate-500 mb-5">Añade vocabulario nuevo o selecciona otra carpeta.</p>
+            <button onclick="switchMode('library')" class="px-6 py-3 rounded-2xl bg-indigo-600 text-white text-sm font-bold shadow-lg shadow-indigo-600/25">+ Añadir Vocabulario</button>
+          </div>`;
+        return;
+      }
+
+      switch (mode) {
+        case 'flashcards': renderFlashcardsSM2(deck); break;
+        case 'quiz': renderQuizMode(deck); break;
+        case 'speaking': renderSpeakingMode(deck); break;
+        case 'cloze': renderClozeMode(deck); break;
+        case 'typing': renderTypingMode(deck); break;
+        case 'match': renderMatchMode(deck); break;
+        case 'scramble': renderScrambleMode(deck); break;
+        case 'gravity': renderGravityMode(deck); break;
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // MODE 1: SM-2 FLASHCARDS (TÁCTIL & ESCRITORIO)
+    // =========================================================================
+    let fcState = { index: 0, flipped: false };
+
+    function renderFlashcardsSM2(deck) {
+      if (fcState.index >= deck.length) fcState.index = 0;
+      const w = deck[fcState.index];
+      const f = getFolderById(w.folderId);
+      const isTermFirst = appState.prefs.direction === 'TERM_TO_DEF';
+
+      const frontText = isTermFirst ? w.term : w.definition;
+      const backText = isTermFirst ? w.definition : w.term;
+      const frontLang = isTermFirst ? f.lang : 'es-ES';
+      const backLang = isTermFirst ? 'es-ES' : f.lang;
+
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-2xl mx-auto">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-500 mb-3 px-1">
+            <span>Tarjeta ${fcState.index + 1} / ${deck.length} · Intervalo: ${w.srs.interval}d</span>
+            <span class="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">${f.icon} ${escapeHTML(f.name)}</span>
+          </div>
+
+          <div class="perspective-1000 w-full h-[340px] sm:h-[400px] cursor-pointer select-none" onclick="fcState.flipped = !fcState.flipped; document.getElementById('fc-card').classList.toggle('rotate-y-180', fcState.flipped);">
+            <div id="fc-card" class="relative w-full h-full transition-transform duration-500 transform-style-3d ${fcState.flipped ? 'rotate-y-180' : ''}">
+              
+              <!-- CARA FRONTAL -->
+              <div class="absolute inset-0 backface-hidden rounded-[2rem] bg-white dark:bg-slate-900 border-2 border-slate-200/90 dark:border-slate-800 shadow-xl p-5 sm:p-8 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 uppercase">${escapeHTML(w.pos || 'vocab')}</span>
+                  <div class="flex gap-1.5" onclick="event.stopPropagation()">
+                    <button onclick="speakText('${escapeHTML(frontText).replace(/'/g, "\\'")}', '${frontLang}', 1.0, true)" class="px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-xs font-extrabold flex items-center gap-1 active:scale-95"><i data-lucide="volume-2" class="w-4 h-4"></i> 1.0x</button>
+                    <button onclick="speakText('${escapeHTML(frontText).replace(/'/g, "\\'")}', '${frontLang}', 0.6, true)" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold active:scale-95">🐢 0.6x</button>
+                  </div>
+                </div>
+                <div class="text-center my-auto px-2">
+                  <h2 class="text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight break-words">${escapeHTML(frontText)}</h2>
+                  ${isTermFirst && w.ipa ? `<p class="font-mono-code text-sm text-indigo-500/80 mt-2.5">${escapeHTML(w.ipa)}</p>` : ''}
+                </div>
+                <div class="text-center text-xs font-semibold text-slate-400">Toca la tarjeta para girar</div>
+              </div>
+
+              <!-- CARA TRASERA -->
+              <div class="absolute inset-0 backface-hidden rotate-y-180 rounded-[2rem] bg-gradient-to-br from-indigo-50 via-white to-slate-50 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/40 border-2 border-indigo-400 dark:border-indigo-700 shadow-xl p-5 sm:p-8 flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">Significado & Contexto</span>
+                  <button onclick="event.stopPropagation(); speakText('${escapeHTML(backText).replace(/'/g, "\\'")}', '${backLang}', 1.0, true)" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1 active:scale-95"><i data-lucide="volume-2" class="w-4 h-4"></i> Escuchar</button>
+                </div>
+                <div class="text-center my-auto space-y-3 overflow-y-auto max-h-[210px] px-1">
+                  <h3 class="text-2xl sm:text-4xl font-extrabold text-slate-900 dark:text-white break-words">${escapeHTML(backText)}</h3>
+                  ${w.example ? `<p class="p-3 rounded-2xl bg-white/90 dark:bg-slate-800/90 text-xs sm:text-sm italic text-slate-600 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700">"${escapeHTML(w.example)}"</p>` : ''}
+                  ${w.mnemonic ? `<p class="text-xs font-bold text-amber-700 dark:text-amber-400">💡 ${escapeHTML(w.mnemonic)}</p>` : ''}
+                </div>
+                <div class="text-center text-[11px] font-semibold text-slate-400">Elige tu nivel de recuerdo abajo</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 mt-4">
+            <button onclick="rateSM2Card('${w.id}', 0)" class="py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+              <div>Otra vez</div><div class="text-[10px] opacity-75">Hoy</div>
+            </button>
+            <button onclick="rateSM2Card('${w.id}', 1)" class="py-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+              <div>Difícil</div><div class="text-[10px] opacity-75">Pronto</div>
+            </button>
+            <button onclick="rateSM2Card('${w.id}', 2)" class="py-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-extrabold text-xs sm:text-sm active:scale-95 transition">
+              <div>Bien</div><div class="text-[10px] opacity-75">+${Math.max(1, w.srs.interval || 1)}d</div>
+            </button>
+            <button onclick="rateSM2Card('${w.id}', 3)" class="py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-95 transition">
+              <div>Fácil</div><div class="text-[10px] opacity-85">+${(w.srs.interval || 1) + 3}d</div>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const kh = (e) => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (e.code === 'Space') { e.preventDefault(); fcState.flipped = !fcState.flipped; document.getElementById('fc-card')?.classList.toggle('rotate-y-180', fcState.flipped); }
+        else if (['1', '2', '3', '4'].includes(e.key)) { e.preventDefault(); rateSM2Card(w.id, parseInt(e.key, 10) - 1); }
+      };
+      document.addEventListener('keydown', kh);
+      activeCleanup = () => document.removeEventListener('keydown', kh);
+    }
+
+    function rateSM2Card(wordId, quality) {
+      reviewWordSM2(wordId, quality);
+      const deck = getActiveDeck();
+      if (deck.length > 0) fcState.index = (fcState.index + 1) % deck.length;
+      fcState.flipped = false;
+      renderCurrentMode();
+    }
+
+    // =========================================================================
+    // MODE 2: COMPLETAR FRASE CON ORACIONES REALES Y CONTEXTO AUTÉNTICO
+    // =========================================================================
+    function buildNaturalContextSentence(word) {
+      if (word.example && word.example.trim().length > 8) {
+        const regex = new RegExp(word.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        if (regex.test(word.example)) return word.example.trim();
+      }
+
+      const pos = (word.pos || 'noun').toLowerCase();
+      const term = word.term.trim();
+      const templatesByPos = {
+        verb: [
+          `During the international conference, the experts explained how to ${term} effectively under pressure.`,
+          `If you want to achieve better results this year, you must learn to ${term} before making big decisions.`,
+          `Our team decided to ${term} immediately after reviewing the quarterly financial report.`
+        ],
+        adj: [
+          `Everyone at the meeting agreed that her proposal was remarkably ${term} and well structured.`,
+          `Living in a ${term} environment completely changes the way people work and communicate.`,
+          `Although the challenge seemed impossible at first, the final outcome turned out to be ${term}.`
+        ],
+        adv: [
+          `The senior engineer checked every single sensor ${term} before authorizing the launch.`,
+          `She handled the unexpected negotiation ${term}, impressing everyone in the room.`
+        ],
+        phrasal: [
+          `After hours of intense debate, we finally managed to ${term} and reach a solid agreement.`,
+          `You should never ${term} when facing an important deadline at work.`
+        ],
+        noun: [
+          `Understanding the true impact of ${term} is essential for anyone working in this field.`,
+          `The documentary explored how ${term} has shaped modern society over the last decade.`,
+          `Without proper attention to ${term}, even the best-laid plans can easily fail.`
+        ]
+      };
+
+      const pool = templatesByPos[pos] || templatesByPos.noun;
+      const hash = word.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      return pool[hash % pool.length];
+    }
+
+    function maskWord(sent, term) {
+      return sent.replace(new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '_____');
+    }
+
+    let clozeQ = [], clozeIdx = 0, clozeAnswered = false;
+    function renderClozeMode(deck) { clozeQ = shuffleArray(deck); clozeIdx = 0; nextCloze(); }
+
+    function nextCloze() {
+      if (clozeIdx >= clozeQ.length) clozeIdx = 0;
+      const w = clozeQ[clozeIdx];
+      const f = getFolderById(w.folderId);
+      clozeAnswered = false;
+
+      const realSentence = buildNaturalContextSentence(w);
+      const maskedSentence = maskWord(realSentence, w.term);
+
+      let distractors = shuffleArray(getAllWords().filter(x => x.id !== w.id)).slice(0, 3).map(x => x.term);
+      distractors = [...new Set(distractors)].filter(t => t.toLowerCase() !== w.term.toLowerCase());
+      const opts = shuffleArray([w.term, ...distractors]);
+
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-2xl mx-auto space-y-4">
+          <div class="p-5 sm:p-8 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-400 mb-4">
+              <span>Oración ${clozeIdx + 1} de ${clozeQ.length}</span>
+              <span class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300">
+                Significado: ${escapeHTML(w.definition)}
+              </span>
+            </div>
+
+            <p class="text-lg sm:text-2xl font-extrabold leading-relaxed text-slate-800 dark:text-slate-100 my-4">
+              "${escapeHTML(maskedSentence).replace('_____', '<span class="inline-block px-3.5 py-0.5 mx-1 rounded-xl bg-indigo-100 dark:bg-indigo-900/70 text-indigo-600 dark:text-indigo-300 border-b-2 border-indigo-500">_____</span>')}"
+            </p>
+
+            <button onclick="speakText('${escapeHTML(realSentence).replace(/'/g, "\\'")}', '${f.lang}', 0.95, true)" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 active:scale-95">
+              <i data-lucide="volume-2" class="w-4 h-4 text-indigo-500"></i> Escuchar oración completa
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            ${opts.map(o => `
+              <button data-opt="${escapeHTML(o)}" onclick="checkCloze(this, '${escapeHTML(o).replace(/'/g, "\\'")}', '${escapeHTML(w.term).replace(/'/g, "\\'")}', '${w.id}')" class="cloze-btn p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-indigo-500 font-extrabold text-base transition-all shadow-sm active:scale-[0.98]">
+                ${escapeHTML(o)}
+              </button>
+            `).join('')}
+          </div>
+        </div>`;
+      lucide.createIcons();
+    }
+
+    function checkCloze(btnEl, sel, cor, id) {
+      if (clozeAnswered) return;
+      clozeAnswered = true;
+      const ok = sel === cor;
+
+      document.querySelectorAll('.cloze-btn').forEach(b => {
+        b.disabled = true;
+        if (b.dataset.opt === cor) {
+          b.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60', 'text-emerald-700', 'dark:text-emerald-300');
+        } else if (b === btnEl && !ok) {
+          b.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60', 'text-rose-700', 'dark:text-rose-300', 'animate-shake');
+        }
+      });
+
+      if (ok) {
+        recordAnswer(id, true, 12);
+        const w = getAllWords().find(x => x.id === id);
+        if (w) speakText(w.term, getFolderById(w.folderId).lang);
+      } else {
+        recordAnswer(id, false);
+      }
+
+      setTimeout(() => { clozeIdx++; nextCloze(); }, 1250);
+    }
+
+    // =========================================================================
+    // MODE 3: QUIZ, SPEAKING, READER, TYPING, MATCH, SCRAMBLE, GRAVITY
+    // =========================================================================
+    let quizState = { q: [], i: 0, score: 0, answered: false };
+    function renderQuizMode(deck) { quizState = { q: shuffleArray(deck), i: 0, score: 0, answered: false }; nextQuizQ(); }
+    function nextQuizQ() {
+      const ws = document.getElementById('workspace');
+      if (quizState.i >= quizState.q.length) {
+        ws.innerHTML = `<div class="max-w-md mx-auto p-8 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center shadow-lg"><div class="text-5xl mb-3">🏆</div><h3 class="text-2xl font-extrabold">Quiz Completado</h3><p class="text-indigo-600 font-extrabold text-lg mt-1">${quizState.score} puntos</p><button onclick="renderCurrentMode()" class="mt-5 px-6 py-3 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow-md">Repetir Mazo</button></div>`;
+        return;
+      }
+      const target = quizState.q[quizState.i];
+      const isT2D = appState.prefs.direction === 'TERM_TO_DEF';
+      const prompt = isT2D ? target.term : target.definition;
+      const correct = isT2D ? target.definition : target.term;
+      const distractors = shuffleArray(getAllWords().filter(w => w.id !== target.id)).slice(0, 3).map(w => isT2D ? w.definition : w.term);
+      const opts = shuffleArray([...new Set([correct, ...distractors])]);
+      quizState.answered = false;
+
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto space-y-4">
+          <div class="p-6 sm:p-8 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center shadow-sm">
+            <span class="text-xs font-extrabold text-slate-400 uppercase">Pregunta ${quizState.i + 1} de ${quizState.q.length}</span>
+            <h2 class="text-2xl sm:text-4xl font-extrabold mt-2 break-words">${escapeHTML(prompt)}</h2>
+          </div>
+          <div class="grid grid-cols-1 gap-2.5">
+            ${opts.map(o => `<button data-opt="${escapeHTML(o)}" onclick="ansQuiz(this, '${escapeHTML(o).replace(/'/g, "\\'")}', '${escapeHTML(correct).replace(/'/g, "\\'")}', '${target.id}')" class="q-opt p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-indigo-500 font-bold text-sm sm:text-base text-left transition active:scale-[0.99]">${escapeHTML(o)}</button>`).join('')}
+          </div>
+        </div>`;
+    }
+    function ansQuiz(btn, sel, cor, id) {
+      if (quizState.answered) return;
+      quizState.answered = true;
+      const ok = sel === cor;
+      document.querySelectorAll('.q-opt').forEach(b => {
+        if (b.dataset.opt === cor) b.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-950/60');
+        else if (b === btn && !ok) b.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-950/60', 'animate-shake');
+      });
+      if (ok) { quizState.score += 10; recordAnswer(id, true, 10); const w = getAllWords().find(x => x.id === id); if (w) speakText(w.term, getFolderById(w.folderId).lang); }
+      else recordAnswer(id, false);
+      setTimeout(() => { quizState.i++; nextQuizQ(); }, 1100);
+    }
+
+    function normalizeStr(s) { return s.toLowerCase().trim().replace(/[.,!?¿¡]/g, '').replace(/\s+/g, ' '); }
+
+    let typQ = [], typIdx = 0;
+    function renderTypingMode(deck) { typQ = shuffleArray(deck); typIdx = 0; nextTyp(); }
+    function nextTyp() {
+      if (typIdx >= typQ.length) typIdx = 0;
+      const w = typQ[typIdx];
+      const isT2D = appState.prefs.direction === 'TERM_TO_DEF';
+      const prompt = isT2D ? w.term : w.definition;
+      const ans = isT2D ? w.definition : w.term;
+      document.getElementById('workspace').innerHTML = `
+        <form onsubmit="checkTyp(event, '${w.id}', '${escapeHTML(ans).replace(/'/g, "\\'")}')" class="max-w-lg mx-auto p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+          <div class="flex justify-between text-xs font-extrabold text-slate-400"><span>Dictado ${typIdx + 1}/${typQ.length}</span><button type="button" onclick="speakText('${escapeHTML(w.term).replace(/'/g, "\\'")}', '${getFolderById(w.folderId).lang}', 1.0, true)" class="text-indigo-500">🔊 Escuchar</button></div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">${escapeHTML(prompt)}</h2>
+          <input id="typ-in" autocomplete="off" autofocus placeholder="Escribe la respuesta..." class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold text-base" />
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm shadow-md">Comprobar</button>
+        </form>`;
+      setTimeout(() => document.getElementById('typ-in')?.focus(), 50);
+    }
+    function checkTyp(e, id, ans) {
+      e.preventDefault();
+      const val = normalizeStr(document.getElementById('typ-in').value);
+      const valid = ans.split('/').map(p => normalizeStr(p));
+      if (valid.includes(val) || normalizeStr(ans) === val) { recordAnswer(id, true, 15); showToast('✅ ¡Exacto!', 'success'); }
+      else { recordAnswer(id, false); showToast(`❌ Correcto: ${ans}`, 'error'); }
+      typIdx++; nextTyp();
+    }
+
+    let mLeft = null, mRight = null, mDone = new Set(), mTotal = 0;
+    function renderMatchMode(deck) {
+      const slice = shuffleArray(deck).slice(0, 5);
+      mLeft = null; mRight = null; mDone = new Set(); mTotal = slice.length;
+      const L = shuffleArray(slice.map(w => ({ id: w.id, t: w.term })));
+      const R = shuffleArray(slice.map(w => ({ id: w.id, t: w.definition })));
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-3xl mx-auto grid grid-cols-2 gap-2.5 sm:gap-4">
+          <div class="space-y-2.5">${L.map(x => `<button data-s="L" data-id="${x.id}" onclick="tapMatch('L','${x.id}',this)" class="mtile w-full p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 font-extrabold text-xs sm:text-base text-left transition active:scale-95">${escapeHTML(x.t)}</button>`).join('')}</div>
+          <div class="space-y-2.5">${R.map(x => `<button data-s="R" data-id="${x.id}" onclick="tapMatch('R','${x.id}',this)" class="mtile w-full p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 font-semibold text-xs sm:text-base text-left transition active:scale-95">${escapeHTML(x.t)}</button>`).join('')}</div>
+        </div>`;
+    }
+    function tapMatch(s, id, el) {
+      if (mDone.has(id)) return;
+      document.querySelectorAll(`.mtile[data-s="${s}"]`).forEach(b => b.classList.remove('border-indigo-600', 'bg-indigo-50', 'dark:bg-indigo-950'));
+      el.classList.add('border-indigo-600', 'bg-indigo-50', 'dark:bg-indigo-950');
+      if (s === 'L') mLeft = { id, el }; else mRight = { id, el };
+      if (mLeft && mRight) {
+        if (mLeft.id === mRight.id) {
+          mDone.add(id);
+          [mLeft.el, mRight.el].forEach(b => { b.disabled = true; b.classList.add('border-emerald-500', 'opacity-45'); });
+          recordAnswer(id, true, 10);
+          if (mDone.size === mTotal) setTimeout(() => renderCurrentMode(), 600);
+        } else {
+          recordAnswer(mLeft.id, false);
+          [mLeft.el, mRight.el].forEach(b => b.classList.remove('border-indigo-600', 'bg-indigo-50', 'dark:bg-indigo-950'));
+        }
+        mLeft = null; mRight = null;
+      }
+    }
+
+    let scrQ = [], scrIdx = 0, scrTarget = '', scrChars = [], scrPicked = [];
+    function renderScrambleMode(deck) { scrQ = shuffleArray(deck); scrIdx = 0; setupScr(); }
+    function setupScr() {
+      if (scrIdx >= scrQ.length) scrIdx = 0;
+      const w = scrQ[scrIdx];
+      scrTarget = w.term;
+      scrChars = shuffleArray(scrTarget.split(''));
+      scrPicked = [];
+      drawScr();
+    }
+    function drawScr() {
+      const w = scrQ[scrIdx];
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-lg mx-auto p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center space-y-5 shadow-sm">
+          <p class="text-xs font-extrabold text-indigo-500 uppercase">Ordena las letras</p>
+          <h2 class="text-2xl font-extrabold">${escapeHTML(w.definition)}</h2>
+          <div class="min-h-[54px] p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 flex flex-wrap justify-center gap-1.5">
+            ${scrPicked.map((idx, p) => `<button onclick="scrPicked.splice(${p},1);drawScr();" class="w-9 h-10 rounded-xl bg-indigo-600 text-white font-extrabold">${escapeHTML(scrChars[idx])}</button>`).join('')}
+          </div>
+          <div class="flex flex-wrap justify-center gap-1.5">
+            ${scrChars.map((c, i) => `<button ${scrPicked.includes(i) ? 'disabled' : ''} onclick="scrPicked.push(${i});drawScr();" class="w-10 h-11 rounded-xl border-2 font-extrabold active:scale-95 ${scrPicked.includes(i) ? 'opacity-25' : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700'}">${escapeHTML(c)}</button>`).join('')}
+          </div>
+          <button onclick="checkScr()" class="w-full sm:w-auto px-8 py-3 rounded-2xl bg-emerald-600 text-white font-bold text-sm shadow-md">Verificar</button>
+        </div>`;
+    }
+    function checkScr() {
+      const w = scrQ[scrIdx];
+      const built = scrPicked.map(i => scrChars[i]).join('');
+      if (normalizeStr(built) === normalizeStr(scrTarget)) { recordAnswer(w.id, true, 15); showToast('✅ ¡Perfecto!', 'success'); scrIdx++; setupScr(); }
+      else { recordAnswer(w.id, false); showToast('❌ Orden incorrecto', 'error'); scrPicked = []; drawScr(); }
+    }
+
+    let speakState = { queue: [], index: 0 };
+    function renderSpeakingMode(deck) { speakState.queue = shuffleArray(deck); speakState.index = 0; renderSpeakingCard(); }
+    function renderSpeakingCard() {
+      const ws = document.getElementById('workspace');
+      if (speakState.index >= speakState.queue.length) speakState.index = 0;
+      const w = speakState.queue[speakState.index];
+      const f = getFolderById(w.folderId);
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      ws.innerHTML = `
+        <div class="max-w-xl mx-auto p-6 sm:p-8 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-lg text-center">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-4">
+            <span>Pronunciación ${speakState.index + 1} / ${speakState.queue.length}</span>
+            <span>${f.lang}</span>
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-extrabold mb-1">${escapeHTML(w.term)}</h2>
+          ${w.ipa ? `<p class="font-mono-code text-sm text-indigo-500 mb-2">${escapeHTML(w.ipa)}</p>` : ''}
+          <p class="text-sm text-slate-500 mb-6">${escapeHTML(w.definition)}</p>
+          <div class="flex justify-center gap-3 mb-6">
+            <button onclick="speakText('${escapeHTML(w.term).replace(/'/g, "\\'")}', '${f.lang}', 1.0, true)" class="px-4 py-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-xs font-extrabold flex items-center gap-1.5"><i data-lucide="volume-2" class="w-4 h-4"></i> Modelo</button>
+            <button onclick="speakText('${escapeHTML(w.term).replace(/'/g, "\\'")}', '${f.lang}', 0.6, true)" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">🐢 Lento</button>
+          </div>
+          ${!SpeechRec ? `<div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 text-xs font-bold">Reconocimiento de voz disponible en Chrome / Edge / Safari moderno.</div>` : `
+            <button id="mic-btn" onclick="startSpeechCheck('${w.id}', '${escapeHTML(w.term).replace(/'/g, "\\'")}', '${f.lang}')" class="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center mx-auto shadow-xl active:scale-95 transition"><i data-lucide="mic" class="w-8 h-8"></i></button>
+            <p id="mic-status" class="text-xs font-bold text-slate-400 mt-3">Toca el micrófono y pronuncia</p>
+            <div id="mic-result" class="hidden mt-4 p-4 rounded-2xl text-sm font-bold"></div>
+          `}
+          <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+            <button onclick="speakState.index++; renderSpeakingCard();" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">Siguiente →</button>
+          </div>
+        </div>`;
+      lucide.createIcons();
+    }
+    function startSpeechCheck(wordId, expectedTerm, lang) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) return;
+      const rec = new SpeechRec();
+      rec.lang = lang; rec.interimResults = false; rec.maxAlternatives = 3;
+      const btn = document.getElementById('mic-btn'), status = document.getElementById('mic-status'), resBox = document.getElementById('mic-result');
+      btn.classList.add('animate-pulse', 'ring-4', 'ring-rose-500'); status.textContent = '🎙️ Escuchando...';
+      rec.onresult = (event) => {
+        const transcripts = Array.from(event.results[0]).map(r => r.transcript.toLowerCase().trim());
+        const target = expectedTerm.toLowerCase().trim().replace(/[.,!?]/g, '');
+        const matched = transcripts.some(t => t.includes(target) || target.includes(t));
+        resBox.classList.remove('hidden');
+        if (matched) {
+          resBox.className = 'mt-4 p-4 rounded-2xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300';
+          resBox.innerHTML = `✅ ¡Genial! Escuchado: "${escapeHTML(transcripts[0])}"`; recordAnswer(wordId, true, 15);
+        } else {
+          resBox.className = 'mt-4 p-4 rounded-2xl text-sm font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300';
+          resBox.innerHTML = `❌ Escuchado: "${escapeHTML(transcripts[0])}". Reintenta.`; recordAnswer(wordId, false);
+        }
+      };
+      rec.onend = () => { btn.classList.remove('animate-pulse', 'ring-4', 'ring-rose-500'); status.textContent = 'Toca el micrófono para repetir'; };
+      rec.start();
+    }
+
+    let gravRun = false, gravAnim = null, gravMeteors = [], gravLives = 3, gravScore = 0;
+    function renderGravityMode(deck) {
+      if (gravAnim) cancelAnimationFrame(gravAnim);
+      gravRun = true; gravMeteors = []; gravLives = 3; gravScore = 0;
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-2xl mx-auto rounded-[2rem] overflow-hidden bg-slate-950 border-2 border-indigo-500/40 shadow-xl">
+          <div class="flex justify-between px-5 py-3 bg-slate-900 text-white text-xs font-extrabold"><span id="glives">❤️❤️❤️</span><span>Puntos: <span id="gscore">0</span></span></div>
+          <div id="garena" class="relative h-72 sm:h-80 w-full overflow-hidden bg-slate-950"></div>
+          <form onsubmit="shootGrav(event)" class="p-3 bg-slate-900 flex gap-2">
+            <input id="gin" autocomplete="off" autofocus placeholder="Traducción..." class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 text-white text-sm font-bold" />
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-xs">Disparar 🚀</button>
+          </form>
+        </div>`;
+      let last = performance.now(), timer = 0;
+      const spawn = () => {
+        const w = deck[Math.floor(Math.random() * deck.length)];
+        const el = document.createElement('div');
+        el.className = 'absolute px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold text-xs shadow-lg';
+        el.textContent = `☄️ ${w.term}`;
+        const arena = document.getElementById('garena');
+        if (!arena) return;
+        el.style.left = Math.floor(Math.random() * Math.max(16, arena.clientWidth - 130)) + 'px';
+        el.style.top = '-30px';
+        arena.appendChild(el);
+        gravMeteors.push({ w, y: -30, el });
+      };
+      spawn();
+      const step = (now) => {
+        if (!gravRun) return;
+        const dt = (now - last) / 1000; last = now; timer += dt;
+        if (timer > 3.2 || gravMeteors.length === 0) { timer = 0; spawn(); }
+        for (let i = gravMeteors.length - 1; i >= 0; i--) {
+          const m = gravMeteors[i]; m.y += 38 * dt; m.el.style.top = m.y + 'px';
+          if (m.y > 270) {
+            m.el.remove(); gravMeteors.splice(i, 1); gravLives--; recordAnswer(m.w.id, false);
+            document.getElementById('glives').textContent = '❤️'.repeat(Math.max(0, gravLives));
+            if (gravLives <= 0) { gravRun = false; document.getElementById('garena').innerHTML = `<div class="h-full flex flex-col items-center justify-center text-white"><p class="text-xl font-extrabold">Fin: ${gravScore} pts</p><button onclick="renderCurrentMode()" class="mt-3 px-4 py-2 rounded-xl bg-indigo-600 text-xs font-bold">Reintentar</button></div>`; return; }
+          }
+        }
+        gravAnim = requestAnimationFrame(step);
+      };
+      gravAnim = requestAnimationFrame(step);
+      activeCleanup = () => { gravRun = false; cancelAnimationFrame(gravAnim); };
+    }
+    function shootGrav(e) {
+      e.preventDefault();
+      const inp = document.getElementById('gin');
+      const val = normalizeStr(inp.value); inp.value = '';
+      const idx = gravMeteors.findIndex(m => m.w.definition.split('/').map(p => normalizeStr(p)).includes(val));
+      if (idx !== -1) {
+        const hit = gravMeteors[idx]; hit.el.remove(); gravMeteors.splice(idx, 1);
+        gravScore += 15; document.getElementById('gscore').textContent = gravScore;
+        recordAnswer(hit.w.id, true, 15);
+      }
+    }
+
+    function renderReaderMode() {
+      const folderOptions = getAllFolders().filter(f => !f.isGlobal || isAdmin()).map(f => `<option value="${f.id}">${escapeHTML(f.icon)} ${escapeHTML(f.name)}</option>`).join('');
+      document.getElementById('workspace').innerHTML = `
+        <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 p-5 sm:p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+            <h2 class="font-extrabold text-base sm:text-lg flex items-center gap-2"><i data-lucide="book-open" class="w-5 h-5 text-indigo-600"></i> Extractor desde Textos Reales</h2>
+            <p class="text-xs text-slate-500">Pega cualquier artículo o párrafo y toca cualquier palabra para guardarla junto con su oración real.</p>
+            <textarea id="reader-input" rows="4" class="w-full p-3.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">The ubiquitous nature of artificial intelligence is transforming how resilient companies leverage data to eliminate operational bottlenecks.</textarea>
+            <button onclick="parseReaderText()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-md">Analizar Texto</button>
+            <div id="reader-interactive-box" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 leading-loose text-sm sm:text-base"></div>
+          </div>
+
+          <form onsubmit="saveCapturedWord(event)" class="p-5 sm:p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3 h-fit">
+            <h3 class="font-extrabold text-base">Captura Rápida</h3>
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Carpeta destino</label>
+              <select id="cap-folder" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">${folderOptions}</select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Palabra</label>
+              <input type="text" id="cap-term" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Significado</label>
+              <input type="text" id="cap-def" required placeholder="Traducción..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Oración capturada</label>
+              <textarea id="cap-example" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"></textarea>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md">+ Guardar en mi Mazo</button>
+          </form>
+        </div>`;
+      parseReaderText();
+    }
+    function parseReaderText() {
+      const raw = document.getElementById('reader-input').value;
+      const box = document.getElementById('reader-interactive-box');
+      const tokens = raw.split(/(\s+)/);
+      box.innerHTML = tokens.map(tok => {
+        if (/^\s+$/.test(tok)) return tok;
+        const clean = tok.replace(/^[^a-zA-ZáéíóúÁÉÍÓÚñÑ]+|[^a-zA-ZáéíóúÁÉÍÓÚñÑ]+$/g, '');
+        if (!clean) return escapeHTML(tok);
+        return `<span onclick="selectReaderToken('${escapeHTML(clean).replace(/'/g, "\\'")}')" class="cursor-pointer px-1 py-0.5 rounded-lg hover:bg-indigo-200 dark:hover:bg-indigo-800 font-semibold transition">${escapeHTML(tok)}</span>`;
+      }).join('');
+    }
+    function selectReaderToken(word) {
+      document.getElementById('cap-term').value = word.charAt(0).toUpperCase() + word.slice(1);
+      const fullText = document.getElementById('reader-input').value;
+      const sentences = fullText.split(/(?<=[.!?])\s+/);
+      document.getElementById('cap-example').value = (sentences.find(s => s.toLowerCase().includes(word.toLowerCase())) || '').trim();
+      speakText(word, 'en-US', 1.0);
+      document.getElementById('cap-def').focus();
+    }
+    function saveCapturedWord(e) {
+      e.preventDefault();
+      const folderId = document.getElementById('cap-folder').value;
+      const term = document.getElementById('cap-term').value.trim();
+      const definition = document.getElementById('cap-def').value.trim();
+      const example = document.getElementById('cap-example').value.trim();
+      const folder = getFolderById(folderId);
+      const newW = { id: newId(folder.isGlobal ? 'gw_' : 'pw_'), folderId, term, definition, example, pos: 'vocab', ipa: '', mnemonic: '', isGlobal: !!folder.isGlobal };
+      if (folder.isGlobal && isAdmin()) { appState.globalWords.unshift(newW); saveGlobalData(); }
+      else { appState.privateWords.unshift(newW); saveUserPrivateData(); }
+      document.getElementById('cap-term').value = ''; document.getElementById('cap-def').value = '';
+      renderFolderBar(); updateHeaderUI(); showToast(`"${term}" guardada`, 'success');
+    }
+
+    // =========================================================================
+    // 6. LIBRARY, BULK IMPORT, BACKUP & ADMIN PANEL
+    // =========================================================================
+    function parseBulkLines(rawText) {
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      for (const line of lines) {
+        let parts = [];
+        if (line.includes('\t')) parts = line.split('\t').map(p => p.trim()).filter(Boolean);
+        else if (/\s+[-–—]\s+/.test(line)) parts = line.split(/\s+[-–—]\s+/).map(p => p.trim()).filter(Boolean);
+        else if (line.includes(';')) parts = line.split(';').map(p => p.trim()).filter(Boolean);
+        else if (line.includes('|')) parts = line.split('|').map(p => p.trim()).filter(Boolean);
+        else if (line.includes(':')) { const i = line.indexOf(':'); parts = [line.slice(0, i).trim(), line.slice(i + 1).trim()]; }
+        else if (line.includes('=')) { const i = line.indexOf('='); parts = [line.slice(0, i).trim(), line.slice(i + 1).trim()]; }
+        else if (line.includes('-')) { const i = line.indexOf('-'); parts = [line.slice(0, i).trim(), line.slice(i + 1).trim()]; }
+
+        if (parts.length >= 2 && parts[0] && parts[1]) {
+          parsed.push({ term: parts[0], definition: parts[1], example: parts[2] || '' });
+        }
+      }
+      return parsed;
+    }
+
+    function updateBulkPreview() {
+      const raw = document.getElementById('bulk-textarea')?.value || '';
+      const badge = document.getElementById('bulk-count-badge');
+      if (!badge) return;
+      const items = parseBulkLines(raw);
+      badge.textContent = `${items.length} palabra${items.length === 1 ? '' : 's'} detectada${items.length === 1 ? '' : 's'}`;
+    }
+
+    function handleBulkImport(e) {
+      e.preventDefault();
+      const folderId = document.getElementById('bulk-folder').value;
+      const pos = document.getElementById('bulk-pos').value;
+      const raw = document.getElementById('bulk-textarea').value;
+      const folder = getFolderById(folderId);
+      if (folder.isGlobal && !isAdmin()) return;
+
+      const items = parseBulkLines(raw);
+      if (items.length === 0) { showToast('Usa el formato: Palabra - Traducción (una por línea)', 'error'); return; }
+
+      const batchId = newId(folder.isGlobal ? 'gw_' : 'pw_');
+      const newRecords = items.map((item, idx) => ({
+        id: batchId + '_' + idx,
+        folderId, pos, term: item.term, definition: item.definition, ipa: '', example: item.example, mnemonic: '', isGlobal: !!folder.isGlobal
+      }));
+
+      if (folder.isGlobal) { appState.globalWords = [...newRecords, ...appState.globalWords]; saveGlobalData(); }
+      else { appState.privateWords = [...newRecords, ...appState.privateWords]; saveUserPrivateData(); }
+
+      document.getElementById('bulk-textarea').value = '';
+      renderFolderBar(); updateHeaderUI(); renderLibraryMode();
+      showToast(`✅ ¡${newRecords.length} palabras añadidas de golpe!`, 'success');
+    }
+
+    function exportBackupJSON() {
+      const data = {
+        exportedAt: new Date().toISOString(),
+        globalFolders: appState.globalFolders,
+        globalWords: appState.globalWords,
+        privateFolders: appState.privateFolders,
+        privateWords: appState.privateWords,
+        srs: appState.srs,
+        failed: appState.failed,
+        stats: appState.stats
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vocabmaster_backup_${appState.currentUser.username}_${getTodayKey()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Copia de seguridad descargada', 'success');
+    }
+
+    function importBackupJSON(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (isAdmin() && data.globalFolders && data.globalWords) {
+            appState.globalFolders = data.globalFolders;
+            appState.globalWords = data.globalWords;
+            saveGlobalData();
+          }
+          if (data.privateFolders) appState.privateFolders = data.privateFolders;
+          if (data.privateWords) appState.privateWords = data.privateWords;
+          if (data.srs) appState.srs = data.srs;
+          if (data.failed) appState.failed = data.failed;
+          if (data.stats) appState.stats = data.stats;
+          saveUserPrivateData();
+          renderFolderBar(); updateHeaderUI(); renderLibraryMode();
+          showToast('✅ Copia restaurada con éxito', 'success');
+        } catch {
+          showToast('Archivo JSON inválido', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderLibraryMode() {
+      const ws = document.getElementById('workspace');
+      const editableFolders = getAllFolders().filter(f => !f.isGlobal || isAdmin());
+      const activeId = appState.prefs.activeFolderId;
+      const folderOpts = editableFolders.map(f => `<option value="${f.id}" ${f.id === activeId ? 'selected' : ''}>${escapeHTML(f.icon)} ${escapeHTML(f.name)} ${f.isGlobal ? '(Global)' : ''}</option>`).join('');
+      const allWords = getAllWords().filter(w => appState.prefs.activeFolderId === 'ALL' || w.folderId === appState.prefs.activeFolderId);
+
+      ws.innerHTML = `
+        <div class="space-y-6">
+          ${isAdmin() ? `
+            <!-- PANEL DE ADMINISTRADOR -->
+            <div class="p-5 sm:p-6 rounded-[2rem] bg-gradient-to-br from-indigo-50 via-violet-50/70 to-white dark:from-indigo-950/40 dark:via-slate-900 dark:to-slate-900 border border-indigo-200/80 dark:border-indigo-800 shadow-sm space-y-4">
+              <div>
+                <h2 class="font-extrabold text-base sm:text-lg text-indigo-950 dark:text-white flex items-center gap-2">👑 Panel de Administrador</h2>
+                <p class="text-xs text-slate-600 dark:text-slate-400">Invita a tus amigos, gestiona las carpetas globales y haz copias de seguridad.</p>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <button type="button" onclick="copyInviteLink()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm">🔗 Copiar enlace de invitación</button>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Cada amigo se crea su cuenta con su email en "Crear cuenta". Las contraseñas las guarda Supabase cifradas: tú no las ves.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${appState.users.map(u => `
+                  <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                    <span class="font-extrabold">${u.role === 'admin' ? '👑' : '👤'} ${escapeHTML(u.displayName)}</span>
+                    <span class="text-slate-400">${u.answered} respuestas</span>
+                  </div>
+                `).join('')}
+              </div>
+              <p class="text-[11px] text-slate-400">Para borrar a alguien: Supabase → Authentication → Users. Para hacer admin a otra persona: SQL Editor (ver GUIA.md).</p>
+            </div>
+          ` : ''}
+
+          <!-- IMPORTACIÓN MASIVA (MUCHAS PALABRAS A LA VEZ) -->
+          <form onsubmit="handleBulkImport(event)" class="p-5 sm:p-6 rounded-[2rem] bg-white dark:bg-slate-900 border-2 border-indigo-200/80 dark:border-indigo-900/70 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-extrabold text-base flex items-center gap-2 text-indigo-700 dark:text-indigo-300">⚡ Añadir Muchas Palabras a la Vez</h3>
+                <p class="text-xs text-slate-500">Pega una lista (una por línea): <b>Palabra - Traducción</b> o <b>Palabra - Traducción - Frase real</b>.</p>
+              </div>
+              <span id="bulk-count-badge" class="px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-xs font-extrabold">0 palabras detectadas</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Carpeta destino</label>
+                <select id="bulk-folder" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">${folderOpts}</select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Categoría por defecto</label>
+                <select id="bulk-pos" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                  <option value="noun">Sustantivo (n.)</option>
+                  <option value="verb">Verbo (v.)</option>
+                  <option value="adj">Adjetivo (adj.)</option>
+                  <option value="adv">Adverbio (adv.)</option>
+                  <option value="phrasal">Phrasal / Expresión</option>
+                </select>
+              </div>
+            </div>
+
+            <textarea id="bulk-textarea" oninput="updateBulkPreview()" rows="4" required placeholder="Serendipity - Serendipia&#10;Ephemeral - Efímero - Cherry blossoms are famous for their ephemeral beauty.&#10;Meticulous : Meticuloso" class="w-full p-3.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-mono-code focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar Backup</button>
+                <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Restaurar
+                  <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+                </label>
+              </div>
+              <button type="submit" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition active:scale-95">
+                ⚡ Importar Todas las Palabras
+              </button>
+            </div>
+          </form>
+
+          <!-- AÑADIR PALABRA INDIVIDUAL -->
+          <form onsubmit="addNewWord(event)" class="p-5 sm:p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <h3 class="font-extrabold text-base">Añadir Ficha Léxica Individual</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+              <select id="nw-folder" required class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">${folderOpts}</select>
+              <select id="nw-pos" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold">
+                <option value="noun">Sustantivo (n.)</option>
+                <option value="verb">Verbo (v.)</option>
+                <option value="adj">Adjetivo (adj.)</option>
+                <option value="adv">Adverbio (adv.)</option>
+                <option value="phrasal">Phrasal / Expresión</option>
+              </select>
+              <input type="text" id="nw-term" required placeholder="Término (Ej. Serendipity)" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              <input type="text" id="nw-def" required placeholder="Definición (Ej. Serendipia)" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              <input type="text" id="nw-ipa" placeholder="Fonética IPA (Opcional)" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono-code" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input type="text" id="nw-example" placeholder="Frase de ejemplo real..." class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              <input type="text" id="nw-mnemonic" placeholder="Regla mnemotécnica..." class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs" />
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">+ Guardar Palabra</button>
+            </div>
+          </form>
+
+          <!-- GESTIÓN DE CARPETAS -->
+          <div class="p-5 sm:p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-base">Mis Carpetas y Mazos</h3>
+              <button onclick="openFolderModal()" class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 text-xs font-extrabold">+ Nueva Carpeta</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${getAllFolders().map(f => {
+                const canManage = !f.isGlobal || isAdmin();
+                return `
+                  <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                    <div class="flex items-center gap-2 truncate">
+                      <span class="text-lg">${escapeHTML(f.icon)}</span>
+                      <div class="truncate">
+                        <div class="font-extrabold text-xs truncate">${escapeHTML(f.name)}</div>
+                        <div class="text-[10px] text-slate-400">${f.lang} ${f.isGlobal ? '· Básico Global' : '· Privada'}</div>
+                      </div>
+                    </div>
+                    ${canManage ? `
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="openFolderModal('${f.id}')" class="p-1.5 text-slate-500 hover:text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="deleteFolder('${f.id}')" class="p-1.5 text-rose-500 hover:text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                      </div>
+                    ` : ''}
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- LISTADO DE VOCABULARIO RESPONSIVO (TARJETAS EN MÓVIL, TABLA EN ESCRITORIO) -->
+          <div class="p-5 sm:p-6 rounded-[2rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h3 class="font-extrabold text-base mb-4">Vocabulario Guardado (${allWords.length})</h3>
+            
+            <!-- Vista Móvil (Tarjetas) -->
+            <div class="md:hidden space-y-2.5">
+              ${allWords.map(w => {
+                const f = getFolderById(w.folderId);
+                const canEdit = !w.isGlobal || isAdmin();
+                return `
+                  <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="font-extrabold text-sm truncate">${escapeHTML(w.term)}</div>
+                      <div class="text-xs text-slate-500 truncate">${escapeHTML(w.definition)}</div>
+                      <div class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold mt-1">${f.icon} ${escapeHTML(f.name)}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button onclick="speakText('${escapeHTML(w.term).replace(/'/g, "\\'")}', '${f.lang}', 1.0, true)" class="p-2 rounded-xl bg-white dark:bg-slate-800 text-indigo-600 border border-slate-200 dark:border-slate-700"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+                      ${canEdit ? `
+                        <button onclick="openEditWord('${w.id}')" class="p-2 rounded-xl bg-white dark:bg-slate-800 text-slate-600 border border-slate-200 dark:border-slate-700"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        <button onclick="deleteWord('${w.id}')" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                      ` : ''}
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+
+            <!-- Vista Escritorio (Tabla) -->
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase text-slate-400">
+                    <th class="py-2.5 px-3">Término</th>
+                    <th class="py-2.5 px-3">Definición</th>
+                    <th class="py-2.5 px-3">Carpeta</th>
+                    <th class="py-2.5 px-3 text-right">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  ${allWords.map(w => {
+                    const f = getFolderById(w.folderId);
+                    const canEdit = !w.isGlobal || isAdmin();
+                    return `
+                      <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                        <td class="py-3 px-3 font-extrabold">${escapeHTML(w.term)} ${w.ipa ? `<span class="text-xs font-normal font-mono-code text-slate-400">${escapeHTML(w.ipa)}</span>` : ''}</td>
+                        <td class="py-3 px-3 text-slate-600 dark:text-slate-300">${escapeHTML(w.definition)}</td>
+                        <td class="py-3 px-3 text-xs">${f.icon} ${escapeHTML(f.name)} ${w.isGlobal ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-950 text-indigo-600 text-[10px] font-bold">Básico</span>' : ''}</td>
+                        <td class="py-3 px-3 text-right">
+                          ${canEdit ? `
+                            <button onclick="openEditWord('${w.id}')" class="p-1.5 text-slate-500 hover:text-indigo-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button onclick="deleteWord('${w.id}')" class="p-1.5 text-rose-500 hover:text-rose-700"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                          ` : '<span class="text-[11px] text-slate-400 italic">Solo lectura</span>'}
+                        </td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function addNewWord(e) {
+      e.preventDefault();
+      const folderId = document.getElementById('nw-folder').value;
+      const folder = getFolderById(folderId);
+      if (folder.isGlobal && !isAdmin()) return;
+
+      const newW = {
+        id: newId(folder.isGlobal ? 'gw_' : 'pw_'),
+        folderId,
+        pos: document.getElementById('nw-pos').value,
+        term: document.getElementById('nw-term').value.trim(),
+        definition: document.getElementById('nw-def').value.trim(),
+        ipa: document.getElementById('nw-ipa').value.trim(),
+        example: document.getElementById('nw-example').value.trim(),
+        mnemonic: document.getElementById('nw-mnemonic').value.trim(),
+        isGlobal: !!folder.isGlobal
+      };
+
+      if (folder.isGlobal) { appState.globalWords.unshift(newW); saveGlobalData(); }
+      else { appState.privateWords.unshift(newW); saveUserPrivateData(); }
+
+      renderFolderBar(); updateHeaderUI(); renderLibraryMode();
+      showToast('Ficha léxica guardada', 'success');
+    }
+
+    function deleteWord(id) {
+      const w = getAllWords().find(x => x.id === id);
+      if (!w || (w.isGlobal && !isAdmin())) return;
+      if (w.isGlobal) { appState.globalWords = appState.globalWords.filter(x => x.id !== id); saveGlobalData(); }
+      else { appState.privateWords = appState.privateWords.filter(x => x.id !== id); saveUserPrivateData(); }
+      delete appState.failed[id];
+      saveUserPrivateData();
+      renderFolderBar(); updateHeaderUI(); renderLibraryMode();
+    }
+
+    function openEditWord(id) {
+      const w = getAllWords().find(x => x.id === id);
+      if (!w || (w.isGlobal && !isAdmin())) return;
+      document.getElementById('edit-word-id').value = w.id;
+      document.getElementById('edit-word-folder').innerHTML = getAllFolders().filter(f => !f.isGlobal || isAdmin()).map(f => `<option value="${f.id}" ${f.id === w.folderId ? 'selected' : ''}>${escapeHTML(f.name)}</option>`).join('');
+      document.getElementById('edit-word-pos').value = w.pos || 'noun';
+      document.getElementById('edit-word-term').value = w.term;
+      document.getElementById('edit-word-ipa').value = w.ipa || '';
+      document.getElementById('edit-word-def').value = w.definition;
+      document.getElementById('edit-word-example').value = w.example || '';
+      document.getElementById('edit-word-mnemonic').value = w.mnemonic || '';
+      document.getElementById('modal-word').classList.remove('hidden');
+    }
+
+    function saveWordEditForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-word-id').value;
+      const updated = {
+        folderId: document.getElementById('edit-word-folder').value,
+        pos: document.getElementById('edit-word-pos').value,
+        term: document.getElementById('edit-word-term').value.trim(),
+        ipa: document.getElementById('edit-word-ipa').value.trim(),
+        definition: document.getElementById('edit-word-def').value.trim(),
+        example: document.getElementById('edit-word-example').value.trim(),
+        mnemonic: document.getElementById('edit-word-mnemonic').value.trim()
+      };
+      const gIdx = appState.globalWords.findIndex(x => x.id === id);
+      if (gIdx !== -1 && isAdmin()) { appState.globalWords[gIdx] = { ...appState.globalWords[gIdx], ...updated }; saveGlobalData(); }
+      else {
+        const pIdx = appState.privateWords.findIndex(x => x.id === id);
+        if (pIdx !== -1) { appState.privateWords[pIdx] = { ...appState.privateWords[pIdx], ...updated }; saveUserPrivateData(); }
+      }
+      closeModal('modal-word'); renderFolderBar(); updateHeaderUI(); renderLibraryMode();
+    }
+
+    window.addEventListener('DOMContentLoaded', bootstrapData);
+
+    // PWA: Service Worker (solo funciona servido por http(s), no abriendo el archivo con doble clic)
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(err => console.warn('SW:', err)));
+    }
+  </script>
+</body>
+</html>
