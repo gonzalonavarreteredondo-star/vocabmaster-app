@@ -1037,8 +1037,18 @@ async function initUserSession(user) {
     state.adminUnlocked = true;
   }
 
-  let { data: prof } = await sb.from('profiles').select('*').eq('id', user.id).single();
-  if (!prof) {
+  let { data: prof, error: profErr } = await sb.from('profiles').select('*').eq('id', user.id).single();
+  if (profErr && profErr.code !== 'PGRST116') {
+    // Sesión caducada (o reloj del dispositivo desajustado): renovar y reintentar
+    await sb.auth.refreshSession().catch(() => {});
+    ({ data: prof, error: profErr } = await sb.from('profiles').select('*').eq('id', user.id).single());
+  }
+  if (profErr && profErr.code !== 'PGRST116') {
+    // Error de red/servidor: NO crear un perfil nuevo encima del bueno
+    // (si entráramos con un perfil vacío, se sobrescribirían tu XP y tu racha)
+    showToast('No se pudo cargar tu perfil. Revisa la conexión y vuelve a entrar.', 'error');
+    return;
+  } else if (!prof) {
     const fallbackName = user.email ? user.email.split('@')[0] : 'Estudiante';
     await sb.from('profiles').upsert({
       id: user.id,
