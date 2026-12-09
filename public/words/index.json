@@ -1,0 +1,182 @@
+{
+ "version": "2026.12",
+ "total": 9747,
+ "levels": {
+  "A1": 1159,
+  "A2": 1410,
+  "B1": 2438,
+  "B2": 2771,
+  "C1": 1040,
+  "C2": 929
+ },
+ "topics": [
+  {
+   "id": "general",
+   "es": "Esenciales",
+   "emoji": "⭐",
+   "count": 2806
+  },
+  {
+   "id": "feelings",
+   "es": "Emociones",
+   "emoji": "💛",
+   "count": 706
+  },
+  {
+   "id": "society",
+   "es": "Sociedad",
+   "emoji": "🏛️",
+   "count": 691
+  },
+  {
+   "id": "communication",
+   "es": "Comunicación",
+   "emoji": "💬",
+   "count": 488
+  },
+  {
+   "id": "culture",
+   "es": "Cultura",
+   "emoji": "🎭",
+   "count": 454
+  },
+  {
+   "id": "work",
+   "es": "Trabajo",
+   "emoji": "💼",
+   "count": 420
+  },
+  {
+   "id": "people",
+   "es": "Personas",
+   "emoji": "🧑",
+   "count": 374
+  },
+  {
+   "id": "nature",
+   "es": "Naturaleza",
+   "emoji": "🌿",
+   "count": 373
+  },
+  {
+   "id": "health",
+   "es": "Salud",
+   "emoji": "🩺",
+   "count": 343
+  },
+  {
+   "id": "education",
+   "es": "Estudios",
+   "emoji": "🎓",
+   "count": 299
+  },
+  {
+   "id": "food",
+   "es": "Comida",
+   "emoji": "🍝",
+   "count": 296
+  },
+  {
+   "id": "home",
+   "es": "Casa",
+   "emoji": "🏠",
+   "count": 290
+  },
+  {
+   "id": "science",
+   "es": "Ciencia",
+   "emoji": "🔬",
+   "count": 278
+  },
+  {
+   "id": "money",
+   "es": "Dinero",
+   "emoji": "💶",
+   "count": 246
+  },
+  {
+   "id": "technology",
+   "es": "Tecnología",
+   "emoji": "💻",
+   "count": 241
+  },
+  {
+   "id": "body",
+   "es": "Cuerpo",
+   "emoji": "🫀",
+   "count": 205
+  },
+  {
+   "id": "sports",
+   "es": "Deporte",
+   "emoji": "⚽",
+   "count": 198
+  },
+  {
+   "id": "time",
+   "es": "Tiempo y fechas",
+   "emoji": "🗓️",
+   "count": 186
+  },
+  {
+   "id": "transport",
+   "es": "Transporte",
+   "emoji": "🚆",
+   "count": 182
+  },
+  {
+   "id": "animals",
+   "es": "Animales",
+   "emoji": "🐾",
+   "count": 180
+  },
+  {
+   "id": "travel",
+   "es": "Viajes",
+   "emoji": "🧳",
+   "count": 150
+  },
+  {
+   "id": "free-time",
+   "es": "Tiempo libre",
+   "emoji": "🎮",
+   "count": 134
+  },
+  {
+   "id": "clothes",
+   "es": "Ropa",
+   "emoji": "👕",
+   "count": 121
+  },
+  {
+   "id": "city",
+   "es": "Ciudad",
+   "emoji": "🏙️",
+   "count": 86
+  },
+  {
+   "id": "family",
+   "es": "Familia",
+   "emoji": "👪",
+   "count": 84
+  },
+  {
+   "id": "weather",
+   "es": "Tiempo",
+   "emoji": "⛅",
+   "count": 80
+  },
+  {
+   "id": "shopping",
+   "es": "Compras",
+   "emoji": "🛍️",
+   "count": 69
+  }
+ ],
+ "credits": [
+  "Lista de palabras y niveles: The CEFR-J Wordlist Version 1.5, compilada por Yukio Tono, Tokyo University of Foreign Studies (uso comercial permitido citando la fuente).",
+  "Niveles C1/C2: Octanove Vocabulary Profile C1/C2 1.0, Octanove Labs, licencia CC BY-SA 4.0.",
+  "Pronunciación y traducciones candidatas: Wiktionary (vía kaikki.org / wiktextract), licencia CC BY-SA 4.0.",
+  "Frases de ejemplo: Tatoeba (tatoeba.org), licencia CC BY 2.0 FR. Traducciones revisadas y ejemplos adicionales escritos para Spiki."
+ ]
+}
