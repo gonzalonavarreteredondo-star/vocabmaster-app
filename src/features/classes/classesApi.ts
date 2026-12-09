@@ -251,6 +251,60 @@ export const addItem = async (classId: string, userId: string, item: NewItem): P
   return data as ClassItem
 }
 
+/** Varias palabras en una sola petición. La moderación se aplica igual, fila a fila. */
+export const addItems = async (classId: string, userId: string, items: NewItem[]): Promise<ClassItem[]> => {
+  if (items.length === 0) return []
+  const { data, error } = await supabase
+    .from('class_items')
+    .insert(
+      items.map((item) => ({
+        class_id: classId,
+        created_by: userId,
+        term: item.term.trim(),
+        definition: item.definition.trim(),
+        pos: item.pos,
+        example: item.example.trim(),
+        topic: item.topic.trim(),
+      })),
+    )
+    .select(ITEM_COLUMNS)
+  if (error) return fail(error)
+  return (data ?? []) as ClassItem[]
+}
+
+/** Las filas de una carpeta. «General» también recoge las que no tienen tema. */
+const inFolder = (classId: string, folder: string) => {
+  const topics = folder === 'General' ? ['', 'General'] : [folder]
+  return { classId, topics }
+}
+
+export const renameFolder = async (classId: string, from: string, to: string): Promise<void> => {
+  const f = inFolder(classId, from)
+  const { error } = await supabase
+    .from('class_items')
+    .update({ topic: to.trim() })
+    .eq('class_id', f.classId)
+    .in('topic', f.topics)
+    .select('id')
+  if (error) fail(error)
+}
+
+export const deleteFolder = async (classId: string, folder: string): Promise<void> => {
+  const f = inFolder(classId, folder)
+  const { error } = await supabase.from('class_items').delete().eq('class_id', f.classId).in('topic', f.topics)
+  if (error) fail(error)
+}
+
+export const moveItem = async (itemId: string, topic: string): Promise<void> => {
+  const { data, error } = await supabase
+    .from('class_items')
+    .update({ topic: topic.trim() })
+    .eq('id', itemId)
+    .select('id')
+  if (error) return fail(error)
+  if (!data || data.length === 0) throw new Error('No tienes permiso para mover esta palabra.')
+}
+
 export const deleteItem = async (itemId: string): Promise<void> => {
   const { data, error } = await supabase.from('class_items').delete().eq('id', itemId).select('id')
   if (error) return fail(error)

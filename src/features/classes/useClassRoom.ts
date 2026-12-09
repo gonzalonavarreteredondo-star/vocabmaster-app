@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   addItem,
+  addItems,
   approveItem,
   canModerate,
+  deleteFolder,
   deleteItem,
   deleteMessage,
   getClass,
   getLeaderboard,
   listItems,
   listMessages,
+  moveItem,
+  renameFolder,
   sendMessage,
   subscribeToChat,
   type ClassItem,
@@ -54,6 +58,8 @@ export const useClassRoom = (classId: string | undefined, userId: string | null)
   return { cls, status, error, isOwner, canModerate: moderator }
 }
 
+const sameFolder = (topic: string, folder: string) => (topic.trim() || 'General') === folder
+
 /** Palabras de la clase con sus acciones. */
 export const useClassItems = (classId: string, userId: string) => {
   const [items, setItems] = useState<ClassItem[]>([])
@@ -80,6 +86,36 @@ export const useClassItems = (classId: string, userId: string) => {
     [classId, userId],
   )
 
+  const addMany = useCallback(
+    async (batch: NewItem[]): Promise<ClassItem[]> => {
+      const created = await addItems(classId, userId, batch)
+      setItems((prev) => [...created, ...prev])
+      return created
+    },
+    [classId, userId],
+  )
+
+  const rename = useCallback(
+    async (from: string, to: string) => {
+      await renameFolder(classId, from, to)
+      setItems((prev) => prev.map((i) => (sameFolder(i.topic, from) ? { ...i, topic: to.trim() } : i)))
+    },
+    [classId],
+  )
+
+  const removeFolder = useCallback(
+    async (folder: string) => {
+      await deleteFolder(classId, folder)
+      setItems((prev) => prev.filter((i) => !sameFolder(i.topic, folder)))
+    },
+    [classId],
+  )
+
+  const move = useCallback(async (itemId: string, topic: string) => {
+    await moveItem(itemId, topic)
+    setItems((prev) => prev.map((i) => (i.id === itemId ? { ...i, topic: topic.trim() } : i)))
+  }, [])
+
   const remove = useCallback(async (itemId: string) => {
     await deleteItem(itemId)
     setItems((prev) => prev.filter((i) => i.id !== itemId))
@@ -90,7 +126,7 @@ export const useClassItems = (classId: string, userId: string) => {
     setItems((prev) => prev.map((i) => (i.id === itemId ? { ...i, status: 'approved' } : i)))
   }, [])
 
-  return { items, loading, error, add, remove, approve }
+  return { items, loading, error, add, addMany, rename, removeFolder, move, remove, approve }
 }
 
 export const useLeaderboard = (classId: string) => {

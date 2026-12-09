@@ -95,7 +95,7 @@ const Room = ({ cls, userId, isOwner, canModerate }: RoomProps) => {
 
       <div id={`panel-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === 'ranking' && <RankingTab classId={cls.id} userId={userId} />}
-        {tab === 'words' && <WordsTab items={items} userId={userId} canModerate={canModerate} />}
+        {tab === 'words' && <WordsTab items={items} userId={userId} canManage={isOwner || canModerate} />}
         {tab === 'chat' && <ChatTab classId={cls.id} userId={userId} senderName={senderName} />}
         {tab === 'manage' && <ManageTab cls={cls} items={items} isOwner={isOwner} canModerate={canModerate} />}
       </div>
