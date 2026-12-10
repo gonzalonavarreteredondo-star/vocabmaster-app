@@ -1,7 +1,9 @@
-import { BookOpenText, Flame, House, NotebookPen, UserRound, UsersRound } from 'lucide-react'
-import { NavLink, Outlet } from 'react-router'
+import { BookOpenText, CircleX, Flame, House, NotebookPen, UserRound, UsersRound } from 'lucide-react'
+import { Link, NavLink, Outlet } from 'react-router'
 import { Logo } from '../components/Logo'
 import { DAILY_GOAL_XP } from '../config'
+import { useMistakeIds } from '../features/practice/storage'
+import { failedWordIds } from '../lib/progress'
 import { useProgress } from './progress'
 
 const NAV = [
@@ -13,7 +15,8 @@ const NAV = [
 ] as const
 
 const StatusPills = () => {
-  const { streak, todayXp } = useProgress()
+  const { progress, streak, todayXp } = useProgress()
+  const failed = failedWordIds(progress).length + useMistakeIds().length
   const pct = Math.min(100, Math.round((todayXp / DAILY_GOAL_XP) * 100))
   return (
     <div className="flex items-center gap-2 text-sm font-semibold">
@@ -21,6 +24,10 @@ const StatusPills = () => {
         <Flame className={`size-4 ${streak ? 'text-mark-orange fill-mark-orange' : 'text-ink-faint'}`} />
         {streak}
       </span>
+      <Link to="/falladas" className="chip min-h-11" aria-label={`Falladas: ${failed}`} title="Falladas">
+        <CircleX className={`size-4 ${failed ? 'text-bad' : 'text-ink-faint'}`} aria-hidden />
+        {failed}
+      </Link>
       <span className="chip" title={`${todayXp} de ${DAILY_GOAL_XP} XP hoy`}>
         <span className="relative h-2 w-12 overflow-hidden rounded-full bg-paper-3">
           <span className="absolute inset-y-0 left-0 bg-mark-green" style={{ width: `${pct}%` }} />

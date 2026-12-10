@@ -122,6 +122,31 @@
   }
 }
 
+/* Acierto / fallo: borde verde o rojo y etiqueta que sube (ver lib/resultFx.ts) */
+.result-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: result-fade 900ms ease-out;
+}
+.result-flash span {
+  border-radius: 999px;
+  padding: 0.75rem 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1f2a44;
+}
+.result-ok { box-shadow: inset 0 0 5rem 0.75rem var(--color-mark-green); }
+.result-ok span { background: var(--color-mark-green); animation: result-rise 900ms ease-out; }
+.result-bad { box-shadow: inset 0 0 5rem 0.75rem var(--color-mark-pink); }
+.result-bad span { background: var(--color-mark-pink); animation: result-shake 450ms ease-in-out; }
+@keyframes result-fade { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes result-rise { from { transform: translateY(1.5rem) scale(0.85); } 40% { transform: translateY(-0.5rem) scale(1.05); } }
+@keyframes result-shake { 20%, 60% { transform: translateX(-0.6rem); } 40%, 80% { transform: translateX(0.6rem); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }

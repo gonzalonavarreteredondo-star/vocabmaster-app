@@ -12,6 +12,7 @@ const page = <T extends Record<string, React.ComponentType>>(load: () => Promise
   lazy(async () => ({ default: (await load())[name] }))
 
 const StudyPage = page(() => import('./features/study/StudyPage'), 'StudyPage')
+const FailedPage = page(() => import('./features/failed/FailedPage'), 'FailedPage')
 const WordsPage = page(() => import('./features/words/WordsPage'), 'WordsPage')
 const PracticeHub = page(() => import('./features/practice/PracticeHub'), 'PracticeHub')
 const ClassesPage = page(() => import('./features/classes/ClassesPage'), 'ClassesPage')
@@ -36,6 +37,7 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <HomePage /> },
           { path: 'palabras', element: <WordsPage /> },
+          { path: 'falladas', element: <FailedPage /> },
           { path: 'practica/*', element: <PracticeHub /> },
           { path: 'clases', element: <ClassesPage /> },
           { path: 'clases/:classId', element: <ClassRoomPage /> },

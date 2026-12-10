@@ -182,10 +182,10 @@ const Runner = ({ plan, idx, params, onAnother }: RunnerProps) => {
           {selfGrade ? (
             <div className="grid grid-cols-2 gap-3">
               <button type="button" className="btn min-h-14 text-lg" onClick={() => r.gradeCard(false)}>
-                Aún no
+                Mal
               </button>
               <button type="button" className="btn btn-primary min-h-14 text-lg" onClick={() => r.gradeCard(true)}>
-                La sabía
+                Bien
               </button>
             </div>
           ) : (

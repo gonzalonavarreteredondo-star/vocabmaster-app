@@ -70,6 +70,9 @@ export const visibleStreak = (s: ProgressState['streak'], today = todayKey()) =>
   return gap <= 1 || (gap === 2 && s.freezes > 0) ? s.current : 0
 }
 
+/** Palabras del banco con fallos. Las de clase (`class-…`) no están en el banco y no se pueden listar. */
+export const failedWordIds = (p: ProgressState) => Object.keys(p.mistakes).filter((id) => !id.startsWith('class-'))
+
 export const applyReview = (p: ProgressState, wordId: string, grade: Grade, xp: number): ProgressState => {
   const today = todayKey()
   const failed = grade === 1

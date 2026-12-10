@@ -5,6 +5,7 @@ import { useAuth } from '../../app/auth'
 import { useProgress } from '../../app/progress'
 import { isLearned } from '../../lib/srs'
 import { AccountCard } from './AccountCard'
+import { AdminAccess } from './AdminAccess'
 import { SettingsCard } from './SettingsCard'
 import { XpChart } from './XpChart'
 
@@ -64,6 +65,8 @@ export const ProfilePage = () => {
           <Download className="size-5" aria-hidden /> Exportar mi progreso
         </button>
       </section>
+
+      <AdminAccess />
 
       <p className="pb-2 text-center text-sm text-ink-faint">
         <Link to="/palabras#creditos" className="inline-flex min-h-11 items-center underline">Créditos del banco de palabras</Link>

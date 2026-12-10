@@ -2,6 +2,7 @@ import { RotateCcw, Sparkles } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useProgress } from '../../app/progress'
 import { useSettings } from '../../app/settings'
+import { showResult } from '../../lib/resultFx'
 import { sfx } from '../../lib/sfx'
 import { ChoiceCard, OpenCard, type CardResult } from './cards'
 import type { Step } from './logic'
@@ -61,6 +62,8 @@ export const SessionRunner = ({
       if (!r.ok && mistakes !== 'off') addMistake(step.id)
       if (r.ok && mistakes === 'sync') removeMistake(step.id)
     }
+    // En un examen (reveal = false) no se dan pistas hasta el final.
+    if (reveal) showResult(r.ok, r.ok && awardXp ? step.xp : 0)
     if (reveal && settings.sound) safe(() => (r.ok ? sfx.correct() : sfx.wrong()))
   }
 

@@ -3,6 +3,7 @@ import { useAuth } from '../../app/auth'
 import { useProgress } from '../../app/progress'
 import { checkAnswer } from '../../lib/answer'
 import { gradeFor } from '../../lib/srs'
+import { showResult } from '../../lib/resultFx'
 import { sfx } from '../../lib/sfx'
 import type { Word } from '../../types'
 import type { Result } from './Exercises'
@@ -76,7 +77,8 @@ export const useStudyRunner = ({ tasks, idx, direction, canListen, source, sound
       xp: s.xp + xp,
       failedIds: !ok && !s.failedIds.includes(word.id) ? [...s.failedIds, word.id] : s.failedIds,
     }))
-    return ok
+    // XP ganados: 0 significa fallo.
+    return xp
   }
 
   const advance = () => {
@@ -93,14 +95,18 @@ export const useStudyRunner = ({ tasks, idx, direction, canListen, source, sound
     if (question.kind === 'choice') {
       if (choice === null) return
       const picked = question.options[choice]
-      const ok = settle(question.word, picked.correct ? 'correct' : 'wrong', 'recognize')
+      const xp = settle(question.word, picked.correct ? 'correct' : 'wrong', 'recognize')
+      const ok = xp > 0
+      showResult(ok, xp)
       if (sound) play(ok ? 'correct' : 'wrong')
       setResult({ verdict: picked.correct ? 'correct' : 'wrong', given: picked.text })
     } else if (question.kind === 'type' || question.kind === 'listen' || question.kind === 'cloze') {
       const given = value.trim()
       if (!given) return
       const verdict = checkAnswer(given, question.accepted)
-      const ok = settle(question.word, verdict, difficultyOf(question))
+      const xp = settle(question.word, verdict, difficultyOf(question))
+      const ok = xp > 0
+      showResult(ok, xp)
       if (sound) play(ok ? 'correct' : 'wrong')
       setResult({ verdict, given })
     }
@@ -109,7 +115,9 @@ export const useStudyRunner = ({ tasks, idx, direction, canListen, source, sound
   /** Tarjeta de repaso autoevaluada ("La sabía" / "Aún no"): se puntúa y se pasa a la siguiente. */
   const gradeCard = (known: boolean) => {
     if (!question || question.kind !== 'flashcard' || question.intro) return
-    const ok = settle(question.word, known ? 'correct' : 'wrong', 'recognize')
+    const xp = settle(question.word, known ? 'correct' : 'wrong', 'recognize')
+    const ok = xp > 0
+    showResult(ok, xp)
     if (sound) play(ok ? 'correct' : 'wrong')
     advance()
   }
@@ -117,12 +125,14 @@ export const useStudyRunner = ({ tasks, idx, direction, canListen, source, sound
   const finishMatch = (mistakesByWord: Record<string, number>) => {
     if (!question || question.kind !== 'match' || result) return
     let total = 0
+    let xp = 0
     for (const pair of question.pairs) {
       const w = idx.byId.get(pair.wordId)
       const m = mistakesByWord[pair.wordId] ?? 0
       total += m
-      if (w) settle(w, m > 0 ? 'wrong' : 'correct', 'recognize')
+      if (w) xp += settle(w, m > 0 ? 'wrong' : 'correct', 'recognize')
     }
+    showResult(total === 0, xp)
     if (sound) play(total ? 'wrong' : 'correct')
     setResult({ verdict: total ? 'wrong' : 'correct', given: '', mistakes: total })
   }
