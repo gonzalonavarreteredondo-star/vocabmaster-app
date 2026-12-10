@@ -11,6 +11,7 @@ import type { Word } from '../../types'
 import { EmptyState } from './EmptyState'
 import { ChoiceExercise, TypedExercise } from './Exercises'
 import { Feedback } from './Feedback'
+import { GradeButtons } from './GradeButtons'
 import { FlashCard } from './FlashCard'
 import { MatchRound } from './MatchRound'
 import { buildIndexes, type WordIndexes } from './questions'
@@ -129,17 +130,16 @@ const Runner = ({ plan, idx, params, onAnother }: RunnerProps) => {
 
   let label = 'Comprobar'
   let disabled = false
-  if (q.kind === 'flashcard') label = !r.flipped ? (q.intro ? 'Ver traducción' : 'Girar tarjeta') : 'Continuar'
-  else if (r.result) label = last ? 'Terminar' : 'Continuar'
+  if (q.kind === 'flashcard') label = q.intro ? 'Ver traducción' : 'Girar tarjeta'
   else if (q.kind === 'match') {
-    label = 'Continuar'
-    disabled = true
-  }
-  else if (q.kind === 'choice') disabled = r.choice === null
+    label = last && r.result ? 'Terminar' : 'Continuar'
+    disabled = !r.result
+  } else if (q.kind === 'choice') disabled = r.choice === null
   else disabled = !r.value.trim()
-  if (q.kind === 'flashcard' && r.flipped && q.intro && last) label = 'Terminar'
 
-  const selfGrade = q.kind === 'flashcard' && !q.intro && r.flipped
+  // Cada palabra resuelta acaba en Mal / Bien. La ronda de parejas ya se corrige al unirlas.
+  const grading = q.kind === 'flashcard' ? r.flipped : q.kind !== 'match' && r.result !== null
+  const suggested = r.result?.verdict !== 'wrong'
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -179,15 +179,8 @@ const Runner = ({ plan, idx, params, onAnother }: RunnerProps) => {
 
       <footer className="sticky bottom-0 z-20 border-t border-rule bg-paper/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
         <div className="mx-auto max-w-xl">
-          {selfGrade ? (
-            <div className="grid grid-cols-2 gap-3">
-              <button type="button" className="btn min-h-14 text-lg" onClick={() => r.gradeCard(false)}>
-                Mal
-              </button>
-              <button type="button" className="btn btn-primary min-h-14 text-lg" onClick={() => r.gradeCard(true)}>
-                Bien
-              </button>
-            </div>
+          {grading ? (
+            <GradeButtons ref={primaryRef} suggested={suggested} onGrade={r.grade} />
           ) : (
             <button ref={primaryRef} type="button" className="btn btn-primary min-h-14 w-full text-lg" disabled={disabled} onClick={r.primary}>
               {label}

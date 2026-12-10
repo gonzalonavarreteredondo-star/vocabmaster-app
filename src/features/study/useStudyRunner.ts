@@ -90,35 +90,28 @@ export const useStudyRunner = ({ tasks, idx, direction, canListen, source, sound
     else setIndex(index + 1)
   }
 
+  /** Corrige y enseña la solución. No puntúa todavía: eso lo decide la persona con Mal / Bien. */
   const submit = () => {
     if (!question || result) return
     if (question.kind === 'choice') {
       if (choice === null) return
       const picked = question.options[choice]
-      const xp = settle(question.word, picked.correct ? 'correct' : 'wrong', 'recognize')
-      const ok = xp > 0
-      showResult(ok, xp)
-      if (sound) play(ok ? 'correct' : 'wrong')
       setResult({ verdict: picked.correct ? 'correct' : 'wrong', given: picked.text })
     } else if (question.kind === 'type' || question.kind === 'listen' || question.kind === 'cloze') {
       const given = value.trim()
       if (!given) return
-      const verdict = checkAnswer(given, question.accepted)
-      const xp = settle(question.word, verdict, difficultyOf(question))
-      const ok = xp > 0
-      showResult(ok, xp)
-      if (sound) play(ok ? 'correct' : 'wrong')
-      setResult({ verdict, given })
+      setResult({ verdict: checkAnswer(given, question.accepted), given })
     }
   }
 
-  /** Tarjeta de repaso autoevaluada ("La sabía" / "Aún no"): se puntúa y se pasa a la siguiente. */
-  const gradeCard = (known: boolean) => {
-    if (!question || question.kind !== 'flashcard' || question.intro) return
-    const xp = settle(question.word, known ? 'correct' : 'wrong', 'recognize')
-    const ok = xp > 0
-    showResult(ok, xp)
-    if (sound) play(ok ? 'correct' : 'wrong')
+  /** "Mal" / "Bien": puntúa la palabra y pasa a la siguiente. Vale para tarjetas y ejercicios. */
+  const grade = (known: boolean) => {
+    if (!question || question.kind === 'match') return
+    if (question.kind !== 'flashcard' && !result) return
+    const outcome = !known ? 'wrong' : result?.verdict === 'typo' ? 'typo' : 'correct'
+    const xp = settle(question.word, outcome, question.kind === 'flashcard' ? 'recognize' : difficultyOf(question))
+    showResult(known, xp)
+    if (sound) play(known ? 'correct' : 'wrong')
     advance()
   }
 
@@ -142,12 +135,12 @@ export const useStudyRunner = ({ tasks, idx, direction, canListen, source, sound
     if (!question || done) return
     if (question.kind === 'flashcard') {
       if (!flipped) setFlipped(true)
-      else if (question.intro) advance()
-      else gradeCard(true)
+      else grade(true)
       return
     }
-    if (result) advance()
-    else submit()
+    if (!result) submit()
+    else if (question.kind === 'match') advance()
+    else grade(result.verdict !== 'wrong')
   }
 
   return {
@@ -167,7 +160,7 @@ export const useStudyRunner = ({ tasks, idx, direction, canListen, source, sound
     stats,
     submit,
     primary,
-    gradeCard,
+    grade,
     finishMatch,
   }
 }

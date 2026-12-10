@@ -55,19 +55,24 @@ export const SessionRunner = ({
 
   const step = steps[index]
 
+  const checked = useRef<CardResult>({ ok: false, given: '' })
+
   const onCheck = (r: CardResult) => {
-    results.current.push({ step, ok: r.ok, given: r.given })
-    if (r.ok && awardXp) addXp(step.xp)
-    if (step.track) {
-      if (!r.ok && mistakes !== 'off') addMistake(step.id)
-      if (r.ok && mistakes === 'sync') removeMistake(step.id)
-    }
-    // En un examen (reveal = false) no se dan pistas hasta el final.
-    if (reveal) showResult(r.ok, r.ok && awardXp ? step.xp : 0)
+    checked.current = r
     if (reveal && settings.sound) safe(() => (r.ok ? sfx.correct() : sfx.wrong()))
   }
 
-  const onNext = () => {
+  // La respuesta se puntúa aquí, con lo que marque la persona (en un examen, con la corrección).
+  const onNext = (known?: boolean) => {
+    const ok = known ?? checked.current.ok
+    results.current.push({ step, ok, given: checked.current.given })
+    if (ok && awardXp) addXp(step.xp)
+    if (step.track) {
+      if (!ok && mistakes !== 'off') addMistake(step.id)
+      if (ok && mistakes === 'sync') removeMistake(step.id)
+    }
+    // En un examen (reveal = false) no se dan pistas hasta el final.
+    if (reveal) showResult(ok, ok && awardXp ? step.xp : 0)
     if (index + 1 < steps.length) return setIndex(index + 1)
     setDone(true)
     if (settings.sound) safe(sfx.done)

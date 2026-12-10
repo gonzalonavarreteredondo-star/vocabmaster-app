@@ -2,6 +2,7 @@ import { Check, X } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { ChoiceQuestion, RephrasingItem } from '../../types'
 import { closestAnswer, normalize } from '../../lib/answer'
+import { GradeButtons } from '../study/GradeButtons'
 import { gradeOpen, isRight, shuffle } from './logic'
 import { MARK_GREEN } from './ui'
 
@@ -43,7 +44,8 @@ type ChoiceProps = {
   reveal: boolean
   isLast: boolean
   onCheck: (r: CardResult) => void
-  onNext: () => void
+  /** `known`: lo que ha marcado la persona (Mal / Bien). Sin él, vale la corrección automática. */
+  onNext: (known?: boolean) => void
 }
 
 export const ChoiceCard = ({ q, reveal, isLast, onCheck, onNext }: ChoiceProps) => {
@@ -153,14 +155,13 @@ export const ChoiceCard = ({ q, reveal, isLast, onCheck, onNext }: ChoiceProps) 
 
       {needsButton && (
         <ActionBar>
-          <button
-            type="button"
-            className="btn btn-primary w-full"
-            disabled={!checked && selected.length === 0}
-            onClick={action}
-          >
-            {checked ? finishLabel : reveal ? 'Comprobar' : finishLabel}
-          </button>
+          {checked ? (
+            <GradeButtons suggested={allRight} onGrade={onNext} />
+          ) : (
+            <button type="button" className="btn btn-primary w-full" disabled={selected.length === 0} onClick={action}>
+              {reveal ? 'Comprobar' : finishLabel}
+            </button>
+          )}
         </ActionBar>
       )}
     </section>
@@ -192,7 +193,7 @@ type OpenProps = {
   reveal: boolean
   isLast: boolean
   onCheck: (r: CardResult) => void
-  onNext: () => void
+  onNext: (known?: boolean) => void
 }
 
 export const OpenCard = ({ item, reveal, isLast, onCheck, onNext }: OpenProps) => {
@@ -280,9 +281,13 @@ export const OpenCard = ({ item, reveal, isLast, onCheck, onNext }: OpenProps) =
       </div>
 
       <ActionBar>
-        <button type="submit" className="btn btn-primary w-full">
-          {verdict ? (isLast ? 'Terminar' : 'Siguiente') : reveal ? 'Comprobar' : isLast ? 'Terminar' : 'Siguiente'}
-        </button>
+        {verdict ? (
+          <GradeButtons suggested={ok} onGrade={onNext} />
+        ) : (
+          <button type="submit" className="btn btn-primary w-full">
+            {reveal ? 'Comprobar' : isLast ? 'Terminar' : 'Siguiente'}
+          </button>
+        )}
       </ActionBar>
     </form>
   )
